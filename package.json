@@ -1,26 +1,20 @@
 {
   "name": "tallyhelpersoftwareversion",
-  "version": "1.1.4",
+  "version": "1.2.0",
   "private": true,
   "scripts": {
-  "dev:backend": "cd backend && npm run dev",
-  "dev:client": "cd client && npm run dev",
-  "dev:electron": "cd electron && npm start",
-  "dev": "concurrently \"npm run dev:backend\" \"npm run dev:client\" \"npm run dev:electron\"",
-
-  "build:client": "cd client && npm run build",
-
-  "copy:client": "powershell -NoProfile -Command \"$src='client/dist'; $dest='electron/app/client/dist'; if (Test-Path 'electron/app/client') { Remove-Item 'electron/app/client' -Recurse -Force }; New-Item -ItemType Directory -Path $dest -Force | Out-Null; Copy-Item -Path \\\"$src\\*\\\" -Destination $dest -Recurse -Force\"",
-
-  "build:electron": "cd electron && npm run build",
-
-  "dist": "npm run build:client && npm run copy:client && npm run check:renderer && npm run build:electron",
-
-  "dist:publish": "npm run build:client && npm run copy:client && npm run check:renderer && cd electron && npm run publish",
-  "check:renderer": "powershell -Command \"cd electron/app/client/dist; if (Test-Path 'index.html') { Write-Host '✔ index.html FOUND'; Get-Item 'index.html' | Select-Object Name, Length } else { Write-Host '❌ index.html NOT FOUND' }\""
-},
+    "dev:backend": "cd backend && npm run dev",
+    "dev:client": "cd client && npm run dev",
+    "dev:electron": "cd electron && npm start",
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:client\" \"npm run dev:electron\"",
+    "build:client": "cd client && npm run build",
+    "copy:client": "powershell -NoProfile -Command \"$src='client/dist'; $dest='electron/app/client/dist'; if (Test-Path 'electron/app/client') { Remove-Item 'electron/app/client' -Recurse -Force }; New-Item -ItemType Directory -Path $dest -Force | Out-Null; Copy-Item -Path \\\"$src\\*\\\" -Destination $dest -Recurse -Force\"",
+    "build:electron": "cd electron && npm run build",
+    "dist": "npm run build:client && npm run copy:client && npm run check:renderer && npm run build:electron",
+    "dist:publish": "npm run build:client && npm run copy:client && npm run check:renderer && cd electron && npm run publish",
+    "check:renderer": "powershell -Command \"cd electron/app/client/dist; if (Test-Path 'index.html') { Write-Host '✔ index.html FOUND'; Get-Item 'index.html' | Select-Object Name, Length } else { Write-Host '❌ index.html NOT FOUND' }\""
+  },
   "devDependencies": {
     "concurrently": "^9.0.1"
   }
 }
-
