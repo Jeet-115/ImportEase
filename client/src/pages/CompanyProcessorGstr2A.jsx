@@ -41,6 +41,7 @@ import {
 } from "../utils/actionJsonBuilder";
 import BackButton from "../components/BackButton";
 import LedgerNameDropdown from "../components/LedgerNameDropdown";
+import { useUnsavedGuard } from "../hooks/useGlobalKeys.js";
 import useLedgerNameEditing from "../hooks/useLedgerNameEditing";
 import { useAuth } from "../context/AuthContext.jsx";
 import PlanRestrictionBanner from "../components/PlanRestrictionBanner.jsx";
@@ -1687,6 +1688,9 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
     disallow: "border-red-500 text-red-700",
   };
   const activeConfig = tabConfigs[activeTab] || tabConfigs.processed;
+  useUnsavedGuard(
+    Object.values(tabConfigs).some((config) => config?.dirtyCount > 0),
+  );
   const activeRows = activeConfig?.rows || [];
   const activeColumns = activeConfig?.columns || [];
   const activeLedgerInputs = activeConfig?.ledgerInputs || {};
@@ -2651,7 +2655,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
   if (readOnly) {
     return (
       <motion.main
-        className="min-h-screen bg-linear-to-br from-amber-50 via-rose-50 to-white p-4 sm:p-6"
+        className="space-y-6"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
       >
@@ -2663,10 +2667,10 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
             animate={{ y: 0, opacity: 1 }}
           >
             <p className="ie-eyebrow">
-              Step 2
+              GSTR-2A
             </p>
             <h1 className="text-3xl font-bold text-slate-900">
-              Step 2: Prepare the purchase register for Tally
+              Prepare the GSTR-2A purchase register for Tally
             </h1>
             <div className="text-sm text-slate-600 space-y-1">
               <p>Client: {company.companyName}</p>
@@ -2713,7 +2717,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
 
   return (
     <motion.main
-      className="min-h-screen bg-linear-to-br from-amber-50 via-rose-50 to-white p-4 sm:p-6"
+      className="space-y-6"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
@@ -2726,10 +2730,10 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
           animate={{ y: 0, opacity: 1 }}
         >
           <p className="ie-eyebrow">
-            Step 2
+            GSTR-2A
           </p>
           <h1 className="text-3xl font-bold text-slate-900">
-            Step 2: Prepare the purchase register for Tally
+            Prepare the GSTR-2A purchase register for Tally
           </h1>
           <div className="text-sm text-slate-600 space-y-1">
             <p>Client: {company.companyName}</p>
@@ -2767,7 +2771,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
         >
           <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
             <FiUploadCloud className="text-amber-500" />
-            Step A – Upload GSTR-2A CSV
+            Step 1 – Upload GSTR-2A CSV
           </h2>
           <p className="text-sm text-slate-600">
             Start by selecting the exact GSTR-2A CSV you downloaded from the
@@ -2803,10 +2807,10 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
           >
             <div>
               <p className="ie-eyebrow">
-                Step 3
+                Step 2
               </p>
               <h3 className="text-xl font-semibold text-slate-900">
-                Step B – Check the imported B2B sheet
+                Check the imported B2B sheet
               </h3>
               <p className="text-sm text-slate-500">
                 {sheetRows.length} rows imported from {fileMeta.name}. If the
@@ -2832,7 +2836,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
             <div className="space-y-3">
               <div>
                 <p className="ie-eyebrow">
-                  Step C – Map ledgers & actions, then download
+                  Step 3 – Process, map ledgers and download
                 </p>
                 <p className="text-sm text-slate-600 mt-1">
                   Use the tabs below (Processed, Reverse Charge, Mismatched,
@@ -2857,6 +2861,14 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
 
               <div className="flex flex-wrap gap-3">
               <button
+                onClick={handleProcessSheet}
+                disabled={processing}
+                className="ie-btn-primary disabled:opacity-60"
+              >
+                <FiPlayCircle />
+                {processing ? "Processing..." : "Process Sheet"}
+              </button>
+              <button
                 onClick={handleDownloadGstr2AExcel}
                 className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-slate-800"
               >
@@ -2866,14 +2878,16 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
               <button
               onClick={handleDownloadProcessedExcel}
               disabled={!downloadsUnlocked}
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
               className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <FiDownload />
-              TallyProcessedExcel
+              Tally purchase register
             </button>
               <button
                 onClick={handleDownloadMismatchedExcel}
                 disabled={!downloadsUnlocked}
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
                 className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <FiDownload />
@@ -2882,6 +2896,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
               <button
                 onClick={handleDownloadReverseChargeExcel}
                 disabled={!downloadsUnlocked}
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
                 className="inline-flex items-center gap-2 rounded-full bg-purple-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <FiDownload />
@@ -2890,6 +2905,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
               <button
                 onClick={handleDownloadDisallowExcel}
                 disabled={!downloadsUnlocked}
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
                 className="inline-flex items-center gap-2 rounded-full bg-red-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <FiDownload />
@@ -2898,6 +2914,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
               <button
                 onClick={handleDownloadCombinedExcel}
                 disabled={!downloadsUnlocked}
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
                 className="inline-flex items-center gap-2 rounded-full bg-indigo-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <FiDownload />
@@ -2906,18 +2923,11 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
               <button
                 onClick={handleDownloadActionJson}
                 disabled={!downloadsUnlocked}
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
                 className="inline-flex items-center gap-2 rounded-full bg-slate-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <FiDownload />
                 Action JSON
-              </button>
-              <button
-                onClick={handleProcessSheet}
-                disabled={processing}
-                className="ie-btn-ghost disabled:opacity-60"
-              >
-                <FiPlayCircle />
-                {processing ? "Processing..." : "Process Sheet"}
               </button>
             </div>
 
@@ -2929,7 +2939,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
               <ol className="list-decimal list-inside text-xs text-slate-600 space-y-1">
                 <li>Click “Process Sheet” once your file is uploaded.</li>
                 <li>
-                  When processing finishes, TallyProcessedExcel & Mismatched buttons will
+                  When processing finishes, the download buttons will
                   turn solid and become clickable.
                 </li>
               </ol>
