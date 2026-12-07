@@ -17,6 +17,7 @@ const COLLECTIONS = {
   ledgerNames: { filename: "ledgerNames.json", defaultValue: [] },
   companyMasters: { filename: "companyMasters.json", defaultValue: [] },
   partyMasters: { filename: "partyMasters.json", defaultValue: [] },
+  cashHeads: { filename: "cashHeads.json", defaultValue: [] },
   gstinNumbers: { filename: "gstinNumbers.json", defaultValue: [] },
   gstr2bImports: { filename: "gstr2bImports.json", defaultValue: [] },
   processedFiles: { filename: "processedFiles.json", defaultValue: [] },

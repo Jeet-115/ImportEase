@@ -5,6 +5,7 @@ import {
   FiCornerDownRight,
   FiEdit3,
   FiLayers,
+  FiList,
   FiShuffle,
   FiTrendingUp,
   FiUsers,
@@ -16,6 +17,7 @@ import LoadingScreen from "../components/ui/LoadingScreen.jsx";
 import { useCompanyFromRoute } from "../hooks/useCompanyFromRoute";
 import { useMenuKeys } from "../hooks/useMenuKeys.js";
 import {
+  companyCashHeadsPath,
   companyComparisonsPath,
   companyHistoryGstr2APath,
   companyHistoryGstr2BPath,
@@ -33,6 +35,7 @@ const tagClass = {
   audit: "ie-tag ie-tag--audit",
   setup: "ie-tag ie-tag--setup",
   sales: "ie-tag ie-tag--sales",
+  cash: "ie-tag ie-tag--cash",
 };
 
 const featureGroups = (companyId) => [
@@ -90,6 +93,18 @@ const featureGroups = (companyId) => [
         text: "Re-download processed sales files for this client.",
         to: companyHistorySalesDataPath(companyId),
         tag: "sales",
+      },
+    ],
+  },
+  {
+    title: "Cash",
+    items: [
+      {
+        icon: FiList,
+        title: "Cash heads",
+        text: "Maintain cash heads for this client — add manually or import Excel/CSV.",
+        to: companyCashHeadsPath(companyId),
+        tag: "cash",
       },
     ],
   },

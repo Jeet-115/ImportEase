@@ -14,6 +14,7 @@ import Comparisons from "./pages/Comparisons.jsx";
 import SalesDataProcessor from "./pages/SalesDataProcessor.jsx";
 import SalesDataHistory from "./pages/SalesDataHistory.jsx";
 import DataTransfer from "./pages/DataTransfer.jsx";
+import CashHeadManager from "./pages/CashHeadManager.jsx";
 import BackendStatusGate from "./components/BackendStatusGate.jsx";
 import LoginScreen from "./components/LoginScreen.jsx";
 import AppLayout from "./components/layout/AppLayout.jsx";
@@ -64,6 +65,10 @@ const AppShell = () => {
           <Route
             path="/company/:companyId/party-masters"
             element={<PartyMasterManager />}
+          />
+          <Route
+            path="/company/:companyId/cash-heads"
+            element={<CashHeadManager />}
           />
           <Route
             path="/company/:companyId/comparisons"

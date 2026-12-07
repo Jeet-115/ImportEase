@@ -15,6 +15,9 @@ export const companyHistoryGstr2APath = (companyId) =>
 export const companyPartyMastersPath = (companyId) =>
   `/company/${companyId}/party-masters`;
 
+export const companyCashHeadsPath = (companyId) =>
+  `/company/${companyId}/cash-heads`;
+
 export const companyComparisonsPath = (companyId) =>
   `/company/${companyId}/comparisons`;
 
