@@ -58,6 +58,7 @@ const GoToPalette = ({ mode, companyId, onClose }) => {
     const screens = [
       { id: "s-home", label: "Clients", hint: "Screen", to: "/" },
       { id: "s-ledger", label: "Ledger names", hint: "Screen", to: "/ledger-names" },
+      { id: "s-data", label: "Backup and move data", hint: "Screen", to: "/data" },
       { id: "s-add", label: "Add client", hint: "Screen", to: "/company-masters" },
       ...(companyId
         ? CLIENT_TASKS.map(([suffix, label, key]) => ({

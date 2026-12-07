@@ -13,6 +13,7 @@ import PartyMasterManager from "./pages/PartyMasterManager.jsx";
 import Comparisons from "./pages/Comparisons.jsx";
 import SalesDataProcessor from "./pages/SalesDataProcessor.jsx";
 import SalesDataHistory from "./pages/SalesDataHistory.jsx";
+import DataTransfer from "./pages/DataTransfer.jsx";
 import BackendStatusGate from "./components/BackendStatusGate.jsx";
 import LoginScreen from "./components/LoginScreen.jsx";
 import AppLayout from "./components/layout/AppLayout.jsx";
@@ -77,6 +78,7 @@ const AppShell = () => {
             element={<SalesDataHistory />}
           />
           <Route path="/ledger-names" element={<LedgerNameManager />} />
+          <Route path="/data" element={<DataTransfer />} />
 
           {/* Legacy routes → client-first flow */}
           <Route path="/company-selector" element={<Navigate to="/" replace />} />

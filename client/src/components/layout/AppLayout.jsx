@@ -1,5 +1,5 @@
 import { MotionConfig, motion } from "framer-motion";
-import { FiBook, FiHome, FiLogOut } from "react-icons/fi";
+import { FiBook, FiDatabase, FiHome, FiLogOut } from "react-icons/fi";
 import { useEffect, useState } from "react";
 import { Toaster } from "react-hot-toast";
 import { NavLink, Outlet, useLocation, useMatch } from "react-router-dom";
@@ -146,6 +146,17 @@ const AppLayout = () => {
               >
                 <FiBook size={14} aria-hidden />
                 Ledger names
+              </NavLink>
+              <NavLink
+                to="/data"
+                className={({ isActive }) =>
+                  ["ie-nav-pill", isActive ? "ie-nav-pill--active" : ""]
+                    .filter(Boolean)
+                    .join(" ")
+                }
+              >
+                <FiDatabase size={14} aria-hidden />
+                Backup and move data
               </NavLink>
               {companyId ? (
                 <NavLink
