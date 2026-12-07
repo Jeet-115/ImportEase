@@ -320,6 +320,11 @@ body {
   color: rgb(29 78 216);
 }
 
+.ie-tag--cash {
+  background: rgb(220 252 231);
+  color: rgb(22 101 52);
+}
+
 .ie-stat-chip {
   display: inline-flex;
   align-items: center;

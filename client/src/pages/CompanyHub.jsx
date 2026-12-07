@@ -5,6 +5,9 @@ import {
   FiCornerDownRight,
   FiEdit3,
   FiLayers,
+  FiArchive,
+  FiFileText,
+  FiList,
   FiShuffle,
   FiTrendingUp,
   FiUsers,
@@ -16,6 +19,9 @@ import LoadingScreen from "../components/ui/LoadingScreen.jsx";
 import { useCompanyFromRoute } from "../hooks/useCompanyFromRoute";
 import { useMenuKeys } from "../hooks/useMenuKeys.js";
 import {
+  companyCashHeadsPath,
+  companyCashReportPath,
+  companyCashReportHistoryPath,
   companyComparisonsPath,
   companyHistoryGstr2APath,
   companyHistoryGstr2BPath,
@@ -33,6 +39,7 @@ const tagClass = {
   audit: "ie-tag ie-tag--audit",
   setup: "ie-tag ie-tag--setup",
   sales: "ie-tag ie-tag--sales",
+  cash: "ie-tag ie-tag--cash",
 };
 
 const featureGroups = (companyId) => [
@@ -94,6 +101,32 @@ const featureGroups = (companyId) => [
     ],
   },
   {
+    title: "Cash",
+    items: [
+      {
+        icon: FiList,
+        title: "Cash heads",
+        text: "Maintain cash heads for this client — add manually or import Excel/CSV.",
+        to: companyCashHeadsPath(companyId),
+        tag: "cash",
+      },
+      {
+        icon: FiFileText,
+        title: "Cash report",
+        text: "Pick a preset of cash heads and generate a month's random cash entries as Excel.",
+        to: companyCashReportPath(companyId),
+        tag: "cash",
+      },
+      {
+        icon: FiArchive,
+        title: "Cash report history",
+        text: "Saved cash reports for this client: view the entries or download them again.",
+        to: companyCashReportHistoryPath(companyId),
+        tag: "cash",
+      },
+    ],
+  },
+  {
     title: "Masters & audit",
     items: [
       {
@@ -149,6 +182,8 @@ const HOTKEYS = {
   "process-sales-data": "P",
   "history-sales-data": "Y",
   "cash-heads": "C",
+  "cash-report": "T",
+  "cash-report-history": "O",
   "party-masters": "R",
   "ledger-names": "L",
   comparisons: "M",

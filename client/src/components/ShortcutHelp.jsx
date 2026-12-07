@@ -40,6 +40,17 @@ const GROUPS = [
     ],
   ],
   [
+    "Backup and move data",
+    [
+      ["E", "Export data"],
+      ["I", "Choose a file to import"],
+      ["M / R", "After choosing: merge, or replace all (asks first)"],
+      ["Ctrl+S / Ctrl+A", "Merge now"],
+      ["Alt+E", "Jump to the export button"],
+      ["Esc", "Back one step"],
+    ],
+  ],
+  [
     "Dialogs",
     [
       ["Y / N", "Yes / No on confirm dialogs"],

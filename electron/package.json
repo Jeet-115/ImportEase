@@ -1,6 +1,6 @@
 {
   "name": "importease",
-  "version": "1.1.4",
+  "version": "1.2.0",
   "description": "ImportEase - Guided GSTR-2B & GSTR-2A to purchase register helper for CAs",
   "main": "app/main.js",
   "scripts": {
@@ -41,23 +41,19 @@
     "directories": {
       "output": "dist"
     },
-
     "files": [
-  "app/**/*",
-  "app/client/dist/**/*",
-  "node_modules/**/*",
-  "!app/backend/.env.development",
-  "!app/backend/node_modules/**",
-  "!app/client/node_modules/**",
-  "!**/*.map"
-],
-
+      "app/**/*",
+      "app/client/dist/**/*",
+      "node_modules/**/*",
+      "!app/backend/.env.development",
+      "!app/backend/node_modules/**",
+      "!app/client/node_modules/**",
+      "!**/*.map"
+    ],
     "asar": true,
-
     "asarUnpack": [
       "node_modules/**/*"
     ],
-
     "publish": [
       {
         "provider": "github",
@@ -65,13 +61,11 @@
         "repo": "ImportEase"
       }
     ],
-
     "win": {
       "target": "nsis",
-      "icon": "../client/public/logo.png",
+      "icon": "app/assets/icon.ico",
       "signAndEditExecutable": false
     },
-
     "nsis": {
       "oneClick": false,
       "perMachine": false,

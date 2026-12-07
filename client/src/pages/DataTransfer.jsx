@@ -1,7 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FiDownload, FiUpload } from "react-icons/fi";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import PageHeader from "../components/ui/PageHeader.jsx";
+import { useMenuKeys } from "../hooks/useMenuKeys.js";
+import { useStatusToast } from "../hooks/useStatusToast.js";
 import {
   applyMerge,
   buildMergePlan,
@@ -101,6 +103,28 @@ const DataTransfer = () => {
 
   const plan = useMemo(() => (file ? buildMergePlan(file.local, file.incoming) : []), [file]);
   const setMany = (patch) => setDecisions((d) => ({ ...d, ...patch }));
+  useStatusToast(
+    done ? { type: "success", message: "Import finished." } : { type: message?.type, message: message?.text },
+  );
+
+  // Letter and arrow keys are off while merging, where arrows belong to the radio buttons.
+  const pageRef = useRef(null);
+  useMenuKeys(pageRef);
+  const menuKey = (letter) => (mode === "merge" ? {} : { "data-menu-item": true, "data-hotkey": letter });
+
+  // Esc goes back one step (same as the Back / Cancel button) before it leaves the screen.
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key !== "Escape" || ["INPUT", "SELECT", "TEXTAREA"].includes(event.target?.tagName)) return;
+      if (document.querySelector('[aria-modal="true"], .fixed.inset-0')) return;
+      const back = pageRef.current?.querySelector("[data-back]");
+      if (!back) return;
+      event.preventDefault();
+      back.click();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, []);
 
   if (!api?.exportData) {
     return <div className="ie-alert-error">Export and import work only in the ImportEase desktop app.</div>;
@@ -148,7 +172,7 @@ const DataTransfer = () => {
     });
 
   return (
-    <div className="space-y-6">
+    <div ref={pageRef} className="space-y-6">
       <PageHeader
         eyebrow="Data"
         title="Backup and move data"
@@ -156,7 +180,10 @@ const DataTransfer = () => {
       />
 
       {message ? (
-        <div className={message.type === "error" ? "ie-alert-error" : "ie-alert-success"} role="status">
+        <div
+          className={message.type === "error" ? "ie-alert-error" : "ie-alert-success"}
+          role={message.type === "error" ? "alert" : "status"}
+        >
           {message.text}
         </div>
       ) : null}
@@ -167,7 +194,7 @@ const DataTransfer = () => {
           <p className="text-sm">
             Your data from before the import was saved in <span className="ie-mono break-all">{done.backupDir}</span>
           </p>
-          <button type="button" className="ie-btn-primary" onClick={() => window.location.reload()}>
+          <button type="button" autoFocus className="ie-btn-primary" onClick={() => window.location.reload()}>
             Reload the app to see it
           </button>
         </div>
@@ -175,22 +202,39 @@ const DataTransfer = () => {
 
       <section className="grid gap-4 sm:grid-cols-2">
         <div className="ie-card space-y-3 p-5">
+          <p className="ie-eyebrow">Step 1 – On the computer that has the data</p>
           <h2 className="ie-section-title">Export</h2>
           <p className="text-sm text-slate-600">
             Saves every client and all their records to one .zip file you can share. Your login is not included.
           </p>
-          <button type="button" className="ie-btn-primary" onClick={onExport} disabled={busy}>
-            <FiDownload aria-hidden /> Export data…
+          <button
+            type="button"
+            className="ie-btn-primary"
+            onClick={onExport}
+            disabled={busy}
+            data-export
+            {...menuKey("E")}
+            title="Save all your data to a .zip file (E)"
+          >
+            <FiDownload aria-hidden /> Export data… <kbd className="ie-kbd ie-kbd--on-dark">E</kbd>
           </button>
         </div>
         <div className="ie-card space-y-3 p-5">
+          <p className="ie-eyebrow">Step 2 – On the computer you are moving to</p>
           <h2 className="ie-section-title">Import</h2>
           <p className="text-sm text-slate-600">
             Pick a .zip made with Export. You choose what to bring in before anything changes, and
             your current data is backed up first.
           </p>
-          <button type="button" className="ie-btn-primary" onClick={onPick} disabled={busy}>
-            <FiUpload aria-hidden /> Choose file…
+          <button
+            type="button"
+            className="ie-btn-primary"
+            onClick={onPick}
+            disabled={busy}
+            {...menuKey("I")}
+            title="Pick an exported .zip; nothing changes until you confirm (I)"
+          >
+            <FiUpload aria-hidden /> Choose file… <kbd className="ie-kbd ie-kbd--on-dark">I</kbd>
           </button>
         </div>
       </section>
@@ -198,6 +242,7 @@ const DataTransfer = () => {
       {file ? (
         <section className="ie-card space-y-4 p-5">
           <div>
+            <p className="ie-eyebrow">Step 3 – Choose what to bring in</p>
             <h2 className="ie-section-title">{file.fileName}</h2>
             <p className="text-sm text-slate-500">
               {file.exportedAt ? `Exported ${new Date(file.exportedAt).toLocaleString()}` : null}
@@ -207,20 +252,36 @@ const DataTransfer = () => {
 
           {mode !== "merge" ? (
             <div className="flex flex-wrap gap-3">
-              <button type="button" className="ie-btn-primary" onClick={() => setMode("merge")} disabled={busy}>
-                Merge with my data
+              <button
+                type="button"
+                className="ie-btn-primary"
+                onClick={() => setMode("merge")}
+                disabled={busy}
+                {...menuKey("M")}
+                title="Keep your data and add or update only what you pick (M)"
+              >
+                Merge with my data <kbd className="ie-kbd ie-kbd--on-dark">M</kbd>
               </button>
-              <button type="button" className="ie-btn-danger" onClick={() => setConfirmReplace(true)} disabled={busy}>
-                Replace all my data
+              <button
+                type="button"
+                className="ie-btn-danger"
+                onClick={() => setConfirmReplace(true)}
+                disabled={busy}
+                {...menuKey("R")}
+                title="Swap everything for the file's data; asks first (R)"
+              >
+                Replace all my data <kbd className="ie-kbd">R</kbd>
               </button>
-              <button type="button" className="ie-btn-ghost" onClick={() => setFile(null)}>
-                Cancel
+              <button type="button" className="ie-btn-ghost" data-back onClick={() => setFile(null)}>
+                Cancel <kbd className="ie-kbd">Esc</kbd>
               </button>
             </div>
           ) : plan.length === 0 ? (
             <div className="space-y-3">
               <p className="text-sm text-slate-700">Nothing to merge: everything in this file is already here.</p>
-              <button type="button" className="ie-btn-ghost" onClick={() => setFile(null)}>Close</button>
+              <button type="button" className="ie-btn-ghost" data-back onClick={() => setFile(null)}>
+                Close <kbd className="ie-kbd">Esc</kbd>
+              </button>
             </div>
           ) : (
             <div className="space-y-6">
@@ -255,12 +316,14 @@ const DataTransfer = () => {
                   type="button"
                   className="ie-btn-primary"
                   disabled={busy}
+                  data-save
+                  title="Back up your data, then apply your choices (Ctrl+S)"
                   onClick={() => write(applyMerge(file.local, plan, decisions))}
                 >
-                  Merge now
+                  Merge now <kbd className="ie-kbd ie-kbd--on-dark">Ctrl+S</kbd>
                 </button>
-                <button type="button" className="ie-btn-ghost" onClick={() => setMode(null)}>
-                  Back
+                <button type="button" className="ie-btn-ghost" data-back onClick={() => setMode(null)}>
+                  Back <kbd className="ie-kbd">Esc</kbd>
                 </button>
               </div>
             </div>
