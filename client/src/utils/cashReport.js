@@ -36,22 +36,71 @@ export const monthWeeks = (year, month) => {
 const pad = (n) => String(n).padStart(2, "0");
 
 // Places `count` entries on `days`: mostly one per day, sometimes a second entry on a used day,
-// never the same head twice on one day.
-const placeEntries = (count, days, heads, rng) => {
+// never the same head twice on one day, and only on heads that can still take `minAmount`.
+// Returns null when the head limits leave nowhere to put an entry.
+const placeEntries = (count, days, heads, room, minAmount, rng) => {
   const used = new Map(); // day -> Set of heads
+  const free = new Map(room); // head -> limit left after reserving the minimum for each entry
   const placed = [];
   for (let i = 0; i < count; i += 1) {
-    const fresh = days.filter((d) => !used.has(d));
-    const reusable = days.filter((d) => used.has(d) && used.get(d).size < heads.length);
+    const open = heads.filter((h) => free.get(h) >= minAmount);
+    const hasRoom = (d) => open.some((h) => !used.get(d)?.has(h));
+    const fresh = days.filter((d) => !used.has(d) && hasRoom(d));
+    const reusable = days.filter((d) => used.has(d) && hasRoom(d));
+    if (!fresh.length && !reusable.length) return null;
     const day =
       fresh.length && (!reusable.length || rng() >= REPEAT_DAY_CHANCE) ? pick(rng, fresh) : pick(rng, reusable);
     const taken = used.get(day) || new Set();
-    const head = pick(rng, heads.filter((h) => !taken.has(h)));
+    const head = pick(rng, open.filter((h) => !taken.has(h)));
     taken.add(head);
     used.set(day, taken);
+    free.set(head, free.get(head) - minAmount);
     placed.push({ day, head });
   }
   return placed;
+};
+
+// Moves whatever puts a head over its limit onto entries of heads that still have room.
+// Returns null when the placed entries can't hold the total.
+const fitToLimits = (amounts, placed, room, minAmount, rng) => {
+  const out = [...amounts];
+  const slack = new Map(room);
+  placed.forEach(({ head }, i) => slack.set(head, slack.get(head) - out[i]));
+  let excess = 0;
+  for (const [head, left] of slack) {
+    if (left >= 0) continue;
+    const mine = placed.flatMap((p, i) => (p.head === head ? [i] : []));
+    const above = mine.reduce((sum, i) => sum + out[i] - minAmount, 0);
+    const keep = (above + left) / above;
+    let freed = 0;
+    for (const i of mine) {
+      const next = minAmount + Math.floor((out[i] - minAmount) * keep);
+      freed += out[i] - next;
+      out[i] = next;
+    }
+    excess += freed;
+    slack.set(head, left + freed);
+  }
+  while (excess > 0) {
+    const open = placed.flatMap((p, i) => (slack.get(p.head) > 0 ? [i] : []));
+    if (!open.length) return null;
+    const weights = open.map(() => -Math.log(1 - rng()));
+    const sum = weights.reduce((a, b) => a + b, 0);
+    const pool = excess;
+    open.forEach((i, j) => {
+      const add = Math.min(slack.get(placed[i].head), Math.floor((pool * weights[j]) / sum), excess);
+      out[i] += add;
+      excess -= add;
+      slack.set(placed[i].head, slack.get(placed[i].head) - add);
+    });
+    if (excess === pool) {
+      const i = pick(rng, open);
+      out[i] += 1;
+      excess -= 1;
+      slack.set(placed[i].head, slack.get(placed[i].head) - 1);
+    }
+  }
+  return out;
 };
 
 /**
@@ -59,6 +108,7 @@ const placeEntries = (count, days, heads, rng) => {
  * mode "weekly": `total` divided across the Monday-Sunday weeks (4 to 6 of them) in proportion to
  * how many days of the month each has, so full weeks are equal; `entries` per week.
  * `holidays` are day numbers (1-31) that get no entries.
+ * `limits` maps a head to the most it may total in this report; heads not listed are unlimited.
  */
 export const generateCashReport = ({
   year,
@@ -69,6 +119,7 @@ export const generateCashReport = ({
   entries,
   minAmount = 1,
   holidays = [],
+  limits = {},
   rng = Math.random,
 }) => {
   if (!heads?.length) throw new Error("Pick a preset with at least one cash head.");
@@ -90,8 +141,19 @@ export const generateCashReport = ({
   shares[periods.findLastIndex((p) => p.length === longest)] += total - shares.reduce((a, b) => a + b, 0);
   const label = mode === "weekly" ? "week" : "month";
 
-  return periods
-    .flatMap(({ days, length }, i) => {
+  const limitOf = (h) => (limits[h] > 0 ? limits[h] : Infinity);
+  const usable = heads.reduce((sum, h) => sum + (limitOf(h) >= minAmount ? limitOf(h) : 0), 0);
+  if (usable < total) {
+    throw new Error(
+      `The cash head limits in this preset allow at most ₹${usable} for the month, less than ₹${total}.`,
+    );
+  }
+
+  // One attempt at the whole report; null if the random placement ran into a limit.
+  const attempt = () => {
+    const room = new Map(heads.map((h) => [h, limitOf(h)]));
+    const rows = [];
+    for (const [i, { days, length }] of periods.entries()) {
       const periodTotal = shares[i];
       const capacity = days.length * heads.length; // one entry per head per day
       if (mode !== "weekly" && entries > capacity) {
@@ -107,15 +169,31 @@ export const generateCashReport = ({
           `₹${periodTotal} per ${label} is too small for ${count} entries of at least ₹${minAmount}.`,
         );
       }
-      const amounts = splitAmount(periodTotal, count, minAmount, rng);
-      return placeEntries(count, days, heads, rng).map(({ day, head }, j) => ({
-        date: `${pad(day)}-${pad(month)}-${year}`,
-        day,
-        head,
-        amount: amounts[j],
-        crdr: "DR",
-        ...(mode === "weekly" ? { week: i + 1 } : {}),
-      }));
-    })
-    .sort((a, b) => a.day - b.day);
+      const placed = placeEntries(count, days, heads, room, minAmount, rng);
+      const amounts =
+        placed && fitToLimits(splitAmount(periodTotal, count, minAmount, rng), placed, room, minAmount, rng);
+      if (!amounts) return null;
+      placed.forEach(({ day, head }, j) => {
+        room.set(head, room.get(head) - amounts[j]);
+        rows.push({
+          date: `${pad(day)}-${pad(month)}-${year}`,
+          day,
+          head,
+          amount: amounts[j],
+          crdr: "DR",
+          ...(mode === "weekly" ? { week: i + 1 } : {}),
+        });
+      });
+    }
+    return rows.sort((a, b) => a.day - b.day);
+  };
+
+  // shortcut: random retries instead of a solver, enough for presets of this size.
+  for (let tries = 0; tries < 300; tries += 1) {
+    const rows = attempt();
+    if (rows) return rows;
+  }
+  throw new Error(
+    "Couldn't fit this amount within the cash head limits. Try more entries, a lower total, or higher limits.",
+  );
 };

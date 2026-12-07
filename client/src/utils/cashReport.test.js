@@ -76,4 +76,31 @@ assert.throws(() => generateCashReport({ ...base, mode: "random", entries: 500 }
 assert.throws(() => generateCashReport({ ...base, total: 1000, mode: "random", entries: 20 }), /too small/);
 assert.throws(() => generateCashReport({ ...base, heads: [], mode: "random", entries: 5 }));
 
+// Head limits: no head totals more than its limit, in either mode, even when the limits are tight.
+const headTotal = (rows, h) => sum(rows.filter((r) => r.head === h).map((r) => r.amount));
+for (let i = 0; i < 200; i += 1) {
+  for (const mode of ["random", "weekly"]) {
+    const limits = { Tea: 5000, Coffee: 20000 };
+    const rows = generateCashReport({ ...base, mode, entries: mode === "random" ? 20 : 4, limits });
+    assert.equal(sum(rows.map((r) => r.amount)), 40000);
+    assert.ok(headTotal(rows, "Tea") <= 5000 && headTotal(rows, "Coffee") <= 20000);
+    assert.ok(rows.every((r) => r.amount >= 100) && noSameHeadOnADay(rows));
+  }
+  const exact = generateCashReport({
+    ...base, mode: "random", entries: 20, limits: { Tea: 10000, Coffee: 10000, "Petty Cash": 20000 },
+  });
+  assert.deepEqual(heads.map((h) => headTotal(exact, h)), [10000, 10000, 20000]);
+}
+// A limit below the per-entry minimum means the head is never used.
+const noTea = generateCashReport({ ...base, mode: "random", entries: 10, limits: { Tea: 50 } });
+assert.ok(noTea.every((r) => r.head !== "Tea"));
+assert.throws(
+  () => generateCashReport({ ...base, mode: "random", entries: 5, limits: { Tea: 100, Coffee: 100, "Petty Cash": 100 } }),
+  /at most ₹300/,
+);
+assert.throws(
+  () => generateCashReport({ ...base, mode: "random", entries: 1, limits: { Tea: 20000, Coffee: 20000, "Petty Cash": 20000 } }),
+  /Couldn't fit/,
+);
+
 console.log("cashReport tests passed");

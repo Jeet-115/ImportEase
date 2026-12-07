@@ -35,6 +35,16 @@ const normalizeName = (value) => String(value || "").trim();
 
 const normalizeKey = (value) => normalizeName(value).toLowerCase();
 
+// Blank means no limit (null); returns undefined for anything that isn't a positive whole number.
+const parseLimit = (value) => {
+  const text = String(value ?? "").replace(/[₹,\s]/g, "");
+  if (!text) return null;
+  const number = Number(text);
+  return Number.isInteger(number) && number > 0 ? number : undefined;
+};
+
+const LIMIT_MESSAGE = "Max amount must be a whole number above zero, or left blank.";
+
 const isHeaderCell = (cell) => {
   const normalized = normalizeKey(cell);
   return HEADER_ALIASES.some(
@@ -75,16 +85,24 @@ const parseCashHeadsFile = (workbook) => {
   }
 
   const { headerRowIdx, colIdx } = headerInfo;
-  const names = [];
+  const limitIdx = (sheetRows[headerRowIdx] || []).findIndex(
+    (cell, idx) => idx !== colIdx && /max|limit/.test(normalizeKey(cell)),
+  );
+  const entries = [];
 
-  for (const row of sheetRows.slice(headerRowIdx + 1)) {
+  sheetRows.slice(headerRowIdx + 1).forEach((row, offset) => {
     const name = normalizeName(row?.[colIdx]);
-    if (name) {
-      names.push(name);
+    if (!name) return;
+    const maxAmount = limitIdx === -1 ? null : parseLimit(row?.[limitIdx]);
+    if (maxAmount === undefined) {
+      const error = new Error(`Row ${headerRowIdx + offset + 2} (${name}): ${LIMIT_MESSAGE}`);
+      error.statusCode = 400;
+      throw error;
     }
-  }
+    entries.push({ name, maxAmount });
+  });
 
-  return names;
+  return entries;
 };
 
 const SAMPLE_CASH_HEADS = [
@@ -95,8 +113,13 @@ const SAMPLE_CASH_HEADS = [
   "Cash Discount Received (optional)",
 ];
 
+const SAMPLE_ROWS = [
+  ["Cash Head", "Max Amount"],
+  ...SAMPLE_CASH_HEADS.map((name, i) => [name, i === 0 ? 5000 : ""]),
+];
+
 const buildSampleWorkbook = () => {
-  const rows = [["Cash Head"], ...SAMPLE_CASH_HEADS.map((name) => [name])];
+  const rows = SAMPLE_ROWS;
   const sheet = XLSX.utils.aoa_to_sheet(rows);
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, sheet, "Cash Heads");
@@ -121,7 +144,7 @@ export const downloadSample = asyncHandler(async (_req, res) => {
 });
 
 export const downloadSampleCsv = asyncHandler(async (_req, res) => {
-  const csv = ["Cash Head", ...SAMPLE_CASH_HEADS].join("\n");
+  const csv = SAMPLE_ROWS.map((row) => row.join(",")).join("\n");
 
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader(
@@ -142,42 +165,51 @@ export const uploadCashHeads = asyncHandler(async (req, res) => {
   }
 
   const workbook = XLSX.read(req.file.buffer, { type: "buffer" });
-  const names = parseCashHeadsFile(workbook);
+  const entries = parseCashHeadsFile(workbook);
 
-  if (!names.length) {
+  if (!entries.length) {
     return res.status(400).json({
       message: "No cash heads found in the file.",
     });
   }
 
   const existing = await findCashHeadsByCompany(companyId);
-  const existingKeys = new Set(existing.map((item) => normalizeKey(item.name)));
+  const existingByKey = new Map(existing.map((item) => [normalizeKey(item.name), item]));
 
   const uniquePayloads = [];
   const seenInFile = new Set();
 
-  for (const name of names) {
+  const limitUpdates = [];
+
+  for (const { name, maxAmount } of entries) {
     const key = normalizeKey(name);
-    if (!key || seenInFile.has(key) || existingKeys.has(key)) {
-      continue;
-    }
+    if (seenInFile.has(key)) continue;
     seenInFile.add(key);
-    uniquePayloads.push({ companyId, name });
+    const current = existingByKey.get(key);
+    if (!current) {
+      uniquePayloads.push({ companyId, name, maxAmount });
+    } else if (maxAmount !== null && maxAmount !== current.maxAmount) {
+      // A blank cell never clears a limit that is already set.
+      limitUpdates.push({ id: current._id, maxAmount });
+    }
   }
 
-  if (!uniquePayloads.length) {
+  if (!uniquePayloads.length && !limitUpdates.length) {
     return res.status(400).json({
       message: "All cash heads in the file already exist. Nothing new to import.",
     });
   }
 
-  const created = await createManyCashHeads(uniquePayloads);
-  const skipped = names.length - uniquePayloads.length;
+  const created = uniquePayloads.length ? await createManyCashHeads(uniquePayloads) : [];
+  for (const { id, maxAmount } of limitUpdates) {
+    await updateCashHeadById(id, { maxAmount });
+  }
+  const skipped = entries.length - uniquePayloads.length - limitUpdates.length;
 
   return res.status(201).json({
     message: `Imported ${created.length} cash head(s).${
-      skipped > 0 ? ` ${skipped} duplicate(s) skipped.` : ""
-    }`,
+      limitUpdates.length ? ` Updated the max amount of ${limitUpdates.length}.` : ""
+    }${skipped > 0 ? ` ${skipped} duplicate(s) skipped.` : ""}`,
     cashHeads: created,
     count: created.length,
     skipped,
@@ -216,6 +248,10 @@ export const createCashHead = asyncHandler(async (req, res) => {
   const isDuplicate = existing.some(
     (item) => normalizeKey(item.name) === normalizeKey(trimmedName),
   );
+  const maxAmount = parseLimit(req.body.maxAmount);
+  if (maxAmount === undefined) {
+    return res.status(400).json({ message: LIMIT_MESSAGE });
+  }
 
   if (isDuplicate) {
     return res.status(400).json({
@@ -226,6 +262,7 @@ export const createCashHead = asyncHandler(async (req, res) => {
   const item = await createCashHeadRecord({
     companyId,
     name: trimmedName,
+    maxAmount,
   });
   return res.status(201).json(item);
 });
@@ -257,6 +294,14 @@ export const updateCashHead = asyncHandler(async (req, res) => {
     }
 
     updates.name = trimmedName;
+  }
+
+  if (req.body.maxAmount !== undefined) {
+    const maxAmount = parseLimit(req.body.maxAmount);
+    if (maxAmount === undefined) {
+      return res.status(400).json({ message: LIMIT_MESSAGE });
+    }
+    updates.maxAmount = maxAmount;
   }
 
   const item = await updateCashHeadById(req.params.id, updates);

@@ -169,6 +169,9 @@ const CashReport = () => {
   // Heads deleted after the preset was saved simply drop out.
   const presetHeads = (selectedPreset?.cashHeadIds || []).map((id) => headName.get(id)).filter(Boolean);
 
+  const limits = Object.fromEntries(cashHeads.filter((h) => h.maxAmount).map((h) => [h.name, h.maxAmount]));
+  const withLimit = (name) => (limits[name] ? `${name} (max ₹${formatAmount(limits[name])})` : name);
+
   const handleGenerate = (e) => {
     e?.preventDefault();
     const [year, month] = form.month.split("-").map(Number);
@@ -184,6 +187,7 @@ const CashReport = () => {
           entries: Number(form.entries),
           minAmount: Number(form.minAmount),
           holidays: skip.map((d) => Number(d.slice(8, 10))),
+          limits,
         }),
       );
       setSaved(false);
@@ -267,7 +271,18 @@ const CashReport = () => {
         ) : null}
 
         <section className="ie-card space-y-4 p-6 shadow-lg">
-          <h2 className="text-lg font-semibold text-slate-900">{draft.id ? "Edit preset" : "New preset"}</h2>
+          <div>
+            <p className="ie-eyebrow">Step 1 – Choose the cash heads</p>
+            <h2 className="text-lg font-semibold text-slate-900">{draft.id ? "Edit preset" : "New preset"}</h2>
+            <p className="mt-1 text-sm text-slate-600">
+              A preset is a named group of cash heads that you reuse every month. Skip this step if you
+              already have one.
+            </p>
+            <ul className="mt-2 list-inside list-disc space-y-1 text-xs text-slate-500">
+              <li>Name it, tick the heads you want, then press Save preset (Ctrl+S)</li>
+              <li>Set a monthly maximum for a head on the Cash heads screen; reports never exceed it</li>
+            </ul>
+          </div>
           {loading ? (
             <div className="flex justify-center py-6 text-slate-500">
               <FiRefreshCw className="animate-spin text-lg" />
@@ -323,7 +338,7 @@ const CashReport = () => {
                         onChange={() => toggleHead(h._id)}
                         disabled={submitting || readOnly}
                       />
-                      {h.name}
+                      {withLimit(h.name)}
                     </label>
                   ))}
                 </div>
@@ -363,7 +378,7 @@ const CashReport = () => {
                   <tr key={p._id} className="border-b border-slate-100 last:border-none">
                     <td className="px-4 py-3 font-medium text-slate-900">{p.name}</td>
                     <td className="px-4 py-3 text-slate-600">
-                      {p.cashHeadIds.map((id) => headName.get(id)).filter(Boolean).join(", ") || "—"}
+                      {p.cashHeadIds.map((id) => headName.get(id)).filter(Boolean).map(withLimit).join(", ") || "—"}
                     </td>
                     <td className="w-48 px-4 py-3">
                       <div className="flex justify-end gap-2">
@@ -396,9 +411,19 @@ const CashReport = () => {
         </section>
 
         <section className="ie-card space-y-4 p-6 shadow-lg">
-          <h2 className="text-lg font-semibold text-slate-900">Generate report</h2>
+          <div>
+            <p className="ie-eyebrow">Step 2 – Set up the month</p>
+            <h2 className="text-lg font-semibold text-slate-900">Generate report</h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Pick a preset, the month and the total, choose how to split it, then press Generate.
+            </p>
+            <ul className="mt-2 list-inside list-disc space-y-1 text-xs text-slate-500">
+              <li>Ticked holidays get no entries; untick one to use it, or add your own</li>
+              <li>Hover over a field to see what it does</li>
+            </ul>
+          </div>
           <form onSubmit={handleGenerate} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="text-sm text-slate-700">
+            <label className="text-sm text-slate-700" title="Entries are spread only over this preset's cash heads.">
               Preset
               <select value={form.presetId} onChange={setField("presetId")} className="ie-input mt-2">
                 <option value="">Select a preset</option>
@@ -409,11 +434,11 @@ const CashReport = () => {
                 ))}
               </select>
             </label>
-            <label className="text-sm text-slate-700">
+            <label className="text-sm text-slate-700" title="Every entry is dated inside this month.">
               Month
               <input type="month" value={form.month} onChange={setField("month")} className="ie-input mt-2" />
             </label>
-            <label className="text-sm text-slate-700">
+            <label className="text-sm text-slate-700" title="All entries add up to exactly this amount.">
               Total amount (₹)
               <input
                 type="number"
@@ -425,7 +450,10 @@ const CashReport = () => {
                 placeholder="e.g. 40000"
               />
             </label>
-            <label className="text-sm text-slate-700">
+            <label
+              className="text-sm text-slate-700"
+              title="How many lines the report has. A very short week may get fewer."
+            >
               Number of entries {perWeek ? "per week" : "in the month"}
               <input
                 type="number"
@@ -440,11 +468,14 @@ const CashReport = () => {
             <fieldset className="sm:col-span-2 lg:col-span-4">
               <legend className="mb-2 text-sm text-slate-700">Split</legend>
               <div className="flex flex-wrap gap-4 text-sm text-slate-800">
-                <label className="flex items-center gap-2">
+                <label className="flex items-center gap-2" title="Entries fall on random days anywhere in the month.">
                   <input type="radio" name="mode" checked={!perWeek} onChange={() => setMode("random")} />
                   Randomly across the month
                 </label>
-                <label className="flex items-center gap-2">
+                <label
+                  className="flex items-center gap-2"
+                  title="The total is divided between the weeks first, then split randomly inside each week."
+                >
                   <input type="radio" name="mode" checked={perWeek} onChange={() => setMode("weekly")} />
                   Weekly (Monday to Sunday; full weeks equal, shorter weeks get less)
                 </label>
@@ -493,7 +524,7 @@ const CashReport = () => {
               )}
             </fieldset>
 
-            <label className="text-sm text-slate-700">
+            <label className="text-sm text-slate-700" title="No single entry is smaller than this.">
               Min amount per entry (₹)
               <input
                 type="number"
@@ -504,7 +535,7 @@ const CashReport = () => {
               />
             </label>
             <div className="flex items-end gap-2">
-              <button type="submit" className="ie-btn-primary">
+              <button type="submit" className="ie-btn-primary" title="Press again for a different random split.">
                 <FiShuffle />
                 {rows.length ? "Regenerate" : "Generate"}
               </button>
@@ -515,13 +546,17 @@ const CashReport = () => {
         {rows.length ? (
           <section className="ie-card p-0 shadow-lg">
             <header className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <span className="text-sm text-slate-600">
-                {rows.length} entries · total ₹{formatAmount(reportTotal)}
-              </span>
+              <div>
+                <p className="ie-eyebrow">Step 3 – Check, save and download</p>
+                <span className="text-sm text-slate-600">
+                  {rows.length} entries · total ₹{formatAmount(reportTotal)}
+                </span>
+              </div>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   data-save
+                  title="Keep this report in Cash report history (Ctrl+S)."
                   onClick={handleSaveReport}
                   disabled={submitting || saved || readOnly}
                   className="ie-btn-primary ie-btn-sm"
@@ -529,7 +564,12 @@ const CashReport = () => {
                   <FiSave />
                   {saved ? "Saved" : "Save report"}
                 </button>
-                <button type="button" onClick={handleDownload} className="ie-btn-secondary ie-btn-sm">
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  title="Excel with Date, Cash Head, Amount and CR/DR."
+                  className="ie-btn-secondary ie-btn-sm"
+                >
                   <FiDownload />
                   Download Excel
                 </button>

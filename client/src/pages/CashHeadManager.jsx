@@ -49,6 +49,8 @@ const CashHeadManager = () => {
   const [newName, setNewName] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [editingName, setEditingName] = useState("");
+  const [newMax, setNewMax] = useState("");
+  const [editingMax, setEditingMax] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [uploadFile, setUploadFile] = useState(null);
   const [confirmState, setConfirmState] = useState({
@@ -179,8 +181,9 @@ const CashHeadManager = () => {
 
     setSubmitting(true);
     try {
-      await createCashHead({ companyId, name: trimmed });
+      await createCashHead({ companyId, name: trimmed, maxAmount: newMax });
       setNewName("");
+      setNewMax("");
       setStatus({ type: "success", message: "Cash head added successfully." });
       await loadCashHeads();
     } catch (error) {
@@ -203,6 +206,7 @@ const CashHeadManager = () => {
     }
     setEditingId(item._id);
     setEditingName(item.name);
+    setEditingMax(item.maxAmount ?? "");
   };
 
   const cancelEditing = () => {
@@ -228,7 +232,7 @@ const CashHeadManager = () => {
 
     setSubmitting(true);
     try {
-      await updateCashHead(editingId, { name: trimmed });
+      await updateCashHead(editingId, { name: trimmed, maxAmount: editingMax });
       setStatus({
         type: "success",
         message: "Cash head updated successfully.",
@@ -347,9 +351,11 @@ const CashHeadManager = () => {
             Upload cash heads
           </h2>
           <p className="text-sm text-slate-600">
-            Upload a .xls, .xlsx, or .csv file with a single column headed{" "}
-            <span className="font-semibold text-slate-800">Cash Head</span>.
-            Each row under that header is one cash head. Duplicates are skipped.
+            Upload a .xls, .xlsx, or .csv file with a column headed{" "}
+            <span className="font-semibold text-slate-800">Cash Head</span> and,
+            if you want limits, a column headed{" "}
+            <span className="font-semibold text-slate-800">Max Amount</span>.
+            Duplicate names are skipped; a filled Max Amount updates that head&apos;s limit.
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -423,6 +429,22 @@ const CashHeadManager = () => {
                 }
                 className="mt-2 w-full rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm shadow-sm focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-100"
                 placeholder="e.g. Petty Cash"
+                disabled={submitting || readOnly}
+              />
+            </label>
+            <label
+              className="text-sm text-slate-700 sm:w-56"
+              title="The most a cash report may put on this head in one month. Leave blank for no limit."
+            >
+              Max amount per month (₹)
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={editingId ? editingMax : newMax}
+                onChange={(e) => (editingId ? setEditingMax(e.target.value) : setNewMax(e.target.value))}
+                className="ie-input mt-2"
+                placeholder="No limit"
                 disabled={submitting || readOnly}
               />
             </label>
@@ -510,6 +532,9 @@ const CashHeadManager = () => {
                       Cash Head
                     </th>
                     <th scope="col" className="px-4 py-3 text-right text-xs font-semibold text-slate-600">
+                      Max per month
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-right text-xs font-semibold text-slate-600">
                       Actions
                     </th>
                   </tr>
@@ -525,6 +550,9 @@ const CashHeadManager = () => {
                       </td>
                       <td className="px-4 py-3 font-medium text-slate-900">
                         {item.name}
+                      </td>
+                      <td className="px-4 py-3 text-right text-slate-600">
+                        {item.maxAmount ? `₹${item.maxAmount.toLocaleString("en-IN")}` : "No limit"}
                       </td>
                       <td className="w-40 px-4 py-3">
                         <div className="flex justify-end gap-2">
