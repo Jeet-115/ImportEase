@@ -12,6 +12,8 @@ const CLIENT_TASKS = [
   ["process-sales-data", "Process sales data", "P"],
   ["history-sales-data", "Sales data history", "Y"],
   ["cash-heads", "Cash heads", "C"],
+  ["cash-report", "Cash report", "T"],
+  ["cash-report-history", "Cash report history", "O"],
   ["party-masters", "Party masters", "R"],
   ["comparisons", "Comparisons", "M"],
 ];

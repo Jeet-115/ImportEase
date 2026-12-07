@@ -18,6 +18,9 @@ export const companyPartyMastersPath = (companyId) =>
 export const companyCashReportPath = (companyId) =>
   `/company/${companyId}/cash-report`;
 
+export const companyCashReportHistoryPath = (companyId) =>
+  `/company/${companyId}/cash-report-history`;
+
 export const companyCashHeadsPath = (companyId) =>
   `/company/${companyId}/cash-heads`;
 

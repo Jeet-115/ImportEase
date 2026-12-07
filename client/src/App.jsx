@@ -16,6 +16,7 @@ import SalesDataHistory from "./pages/SalesDataHistory.jsx";
 import DataTransfer from "./pages/DataTransfer.jsx";
 import CashHeadManager from "./pages/CashHeadManager.jsx";
 import CashReport from "./pages/CashReport.jsx";
+import CashReportHistory from "./pages/CashReportHistory.jsx";
 import BackendStatusGate from "./components/BackendStatusGate.jsx";
 import LoginScreen from "./components/LoginScreen.jsx";
 import AppLayout from "./components/layout/AppLayout.jsx";
@@ -74,6 +75,10 @@ const AppShell = () => {
           <Route
             path="/company/:companyId/cash-report"
             element={<CashReport />}
+          />
+          <Route
+            path="/company/:companyId/cash-report-history"
+            element={<CashReportHistory />}
           />
           <Route
             path="/company/:companyId/comparisons"

@@ -1,6 +1,9 @@
-// Random cash report generation. Amounts are whole rupees.
+// Random cash report generation. Amounts are whole rupees; entries are always DR.
+
+const REPEAT_DAY_CHANCE = 0.1; // how often an entry lands on a day that already has one
 
 const randInt = (rng, min, max) => min + Math.floor(rng() * (max - min + 1));
+const pick = (rng, items) => items[randInt(rng, 0, items.length - 1)];
 
 // Splits `total` into `n` random whole parts, each at least `min`.
 // Exponential weights give a uniform (Dirichlet) split, so no part is favoured.
@@ -20,38 +23,41 @@ export const splitAmount = (total, n, min, rng = Math.random) => {
 
 const daysInMonth = (year, month) => new Date(year, month, 0).getDate(); // month is 1-12
 
-// Days 1-7, 8-14, 15-21, 22-end.
+// Monday-to-Sunday weeks of the month, clipped to the month: [[1,2,...], [3..9], ...].
 export const monthWeeks = (year, month) => {
-  const last = daysInMonth(year, month);
-  return [
-    [1, 7],
-    [8, 14],
-    [15, 21],
-    [22, last],
-  ];
+  const weeks = [];
+  for (let day = 1; day <= daysInMonth(year, month); day += 1) {
+    if (day === 1 || new Date(year, month - 1, day).getDay() === 1) weeks.push([]);
+    weeks.at(-1).push(day);
+  }
+  return weeks;
 };
 
 const pad = (n) => String(n).padStart(2, "0");
 
-const buildRows = ({ year, month, total, heads, minRows, maxRows, minAmount, crdr, from, to, rng }) => {
-  const maxFit = Math.floor(total / minAmount);
-  const count = Math.min(randInt(rng, minRows, maxRows), maxFit);
-  return splitAmount(total, count, minAmount, rng).map((amount) => {
-    const day = randInt(rng, from, to);
-    return {
-      date: `${pad(day)}-${pad(month)}-${year}`,
-      day,
-      head: heads[randInt(rng, 0, heads.length - 1)],
-      amount,
-      crdr,
-    };
-  });
+// Places `count` entries on `days`: mostly one per day, sometimes a second entry on a used day,
+// never the same head twice on one day.
+const placeEntries = (count, days, heads, rng) => {
+  const used = new Map(); // day -> Set of heads
+  const placed = [];
+  for (let i = 0; i < count; i += 1) {
+    const fresh = days.filter((d) => !used.has(d));
+    const reusable = days.filter((d) => used.has(d) && used.get(d).size < heads.length);
+    const day =
+      fresh.length && (!reusable.length || rng() >= REPEAT_DAY_CHANCE) ? pick(rng, fresh) : pick(rng, reusable);
+    const taken = used.get(day) || new Set();
+    const head = pick(rng, heads.filter((h) => !taken.has(h)));
+    taken.add(head);
+    used.set(day, taken);
+    placed.push({ day, head });
+  }
+  return placed;
 };
 
 /**
- * mode "random": `total` spread over the whole month.
- * mode "weekly": `total` divided evenly across the 4 weeks, then split randomly inside each week;
- * minRows/maxRows are then per week.
+ * mode "random": `entries` entries over the whole month.
+ * mode "weekly": `total` divided evenly across the Monday-Sunday weeks, `entries` per week.
+ * `holidays` are day numbers (1-31) that get no entries.
  */
 export const generateCashReport = ({
   year,
@@ -59,28 +65,51 @@ export const generateCashReport = ({
   mode,
   total,
   heads,
-  minRows,
-  maxRows,
+  entries,
   minAmount = 1,
-  crdr = "DR",
+  holidays = [],
   rng = Math.random,
 }) => {
   if (!heads?.length) throw new Error("Pick a preset with at least one cash head.");
   if (!(total > 0) || !Number.isInteger(total)) throw new Error("Enter a whole amount above zero.");
-  if (!(minRows >= 1) || maxRows < minRows) throw new Error("Entries: min must be 1 or more and max at least min.");
+  if (!Number.isInteger(entries) || entries < 1) throw new Error("Number of entries must be 1 or more.");
   if (!(minAmount >= 1)) throw new Error("Minimum amount must be at least 1.");
 
-  const base = { year, month, heads, minRows, maxRows, minAmount, crdr, rng };
-  let rows;
-  if (mode === "weekly") {
-    const weeks = monthWeeks(year, month);
-    const share = Math.floor(total / weeks.length);
-    rows = weeks.flatMap(([from, to], i) => {
-      const weekTotal = i === weeks.length - 1 ? total - share * (weeks.length - 1) : share;
-      return buildRows({ ...base, total: weekTotal, from, to }).map((r) => ({ ...r, week: i + 1 }));
-    });
-  } else {
-    rows = buildRows({ ...base, total, from: 1, to: daysInMonth(year, month) });
-  }
-  return rows.sort((a, b) => a.day - b.day);
+  const off = new Set(holidays);
+  const allDays = Array.from({ length: daysInMonth(year, month) }, (_, i) => i + 1);
+  const periods = (mode === "weekly" ? monthWeeks(year, month) : [allDays])
+    .map((days) => days.filter((d) => !off.has(d)))
+    .filter((days) => days.length);
+  if (!periods.length) throw new Error("Every day of this month is marked as a holiday.");
+
+  const share = Math.floor(total / periods.length);
+  const label = mode === "weekly" ? "week" : "month";
+
+  return periods
+    .flatMap((days, i) => {
+      const periodTotal = i === periods.length - 1 ? total - share * (periods.length - 1) : share;
+      const capacity = days.length * heads.length; // one entry per head per day
+      if (mode !== "weekly" && entries > capacity) {
+        throw new Error(
+          `This month has ${days.length} working day(s), which fit at most ${capacity} entries with this preset.`,
+        );
+      }
+      // A short week at the month's edge (say, only a Sunday) takes as many as it can hold.
+      const count = Math.min(entries, capacity);
+      if (count * minAmount > periodTotal) {
+        throw new Error(
+          `₹${periodTotal} per ${label} is too small for ${count} entries of at least ₹${minAmount}.`,
+        );
+      }
+      const amounts = splitAmount(periodTotal, count, minAmount, rng);
+      return placeEntries(count, days, heads, rng).map(({ day, head }, j) => ({
+        date: `${pad(day)}-${pad(month)}-${year}`,
+        day,
+        head,
+        amount: amounts[j],
+        crdr: "DR",
+        ...(mode === "weekly" ? { week: i + 1 } : {}),
+      }));
+    })
+    .sort((a, b) => a.day - b.day);
 };

@@ -19,6 +19,8 @@ const COLLECTIONS = {
   partyMasters: { filename: "partyMasters.json", defaultValue: [] },
   cashHeads: { filename: "cashHeads.json", defaultValue: [] },
   cashPresets: { filename: "cashPresets.json", defaultValue: [] },
+  cashReports: { filename: "cashReports.json", defaultValue: [] },
+  holidayCalendar: { filename: "holidayCalendar.json", defaultValue: [] },
   gstinNumbers: { filename: "gstinNumbers.json", defaultValue: [] },
   gstr2bImports: { filename: "gstr2bImports.json", defaultValue: [] },
   processedFiles: { filename: "processedFiles.json", defaultValue: [] },

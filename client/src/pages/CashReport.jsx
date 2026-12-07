@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FiDownload, FiEdit2, FiRefreshCw, FiSave, FiShuffle, FiTrash2, FiX } from "react-icons/fi";
-import { useNavigate } from "react-router-dom";
-import * as XLSX from "xlsx-js-style";
+import { FiArchive, FiDownload, FiEdit2, FiRefreshCw, FiSave, FiShuffle, FiTrash2, FiX } from "react-icons/fi";
+import { Link, useNavigate } from "react-router-dom";
 import BackButton from "../components/BackButton.jsx";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import PlanRestrictionBanner from "../components/PlanRestrictionBanner.jsx";
@@ -16,11 +15,12 @@ import {
   fetchCashPresets,
   updateCashPreset,
 } from "../services/cashPresetService.js";
+import { fetchHolidays, saveCashReport } from "../services/cashReportService.js";
 import { generateCashReport } from "../utils/cashReport.js";
-import { sanitizeFileName } from "../utils/fileUtils.js";
+import { downloadCashReportExcel, monthLabel } from "../utils/cashReportExcel.js";
+import { companyCashReportHistoryPath } from "../utils/companyRoutes.js";
 import { getPlanRestrictionMessage } from "../utils/planAccess.js";
 
-const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 const formatAmount = (n) => n.toLocaleString("en-IN");
 const emptyPreset = { id: null, name: "", cashHeadIds: [] };
@@ -44,12 +44,15 @@ const CashReport = () => {
     month: thisMonth(),
     mode: "random",
     total: "",
-    crdr: "DR",
-    minRows: 10,
-    maxRows: 20,
+    entries: 20,
     minAmount: 100,
   });
   const [rows, setRows] = useState([]);
+  const [saved, setSaved] = useState(false);
+  // Holidays of the chosen month ({ date, name }); `skip` holds the dates that get no entries.
+  const [holidays, setHolidays] = useState({ items: [], offline: false, loading: false });
+  const [skip, setSkip] = useState([]);
+  const [extraDay, setExtraDay] = useState("");
 
   const readOnly = !user?.isMaster && isPlanRestricted;
   const readOnlyMessage = readOnly ? getPlanRestrictionMessage(user?.planStatus) : "";
@@ -74,10 +77,49 @@ const CashReport = () => {
     load();
   }, [load]);
 
-  const setField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+  useEffect(() => {
+    const year = form.month.slice(0, 4);
+    if (!/^\d{4}$/.test(year)) return undefined;
+    let cancelled = false;
+    setHolidays((h) => ({ ...h, loading: true }));
+    fetchHolidays(year)
+      .then(({ data }) => {
+        if (cancelled) return;
+        const items = (data.items || []).filter((h) => h.date.startsWith(form.month));
+        setHolidays({ items, offline: Boolean(data.offline && !data.fetchedAt), loading: false });
+        setSkip(items.map((h) => h.date));
+      })
+      .catch(() => {
+        if (!cancelled) setHolidays({ items: [], offline: true, loading: false });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [form.month]);
 
-  const setMode = (mode) =>
-    setForm((f) => ({ ...f, mode, ...(mode === "weekly" ? { minRows: 3, maxRows: 6 } : { minRows: 10, maxRows: 20 }) }));
+  const setField = (field) => (e) => {
+    setForm((f) => ({ ...f, [field]: e.target.value }));
+    setRows([]);
+  };
+
+  const setMode = (mode) => {
+    setForm((f) => ({ ...f, mode, entries: mode === "weekly" ? 5 : 20 }));
+    setRows([]);
+  };
+
+  const toggleSkip = (date) =>
+    setSkip((s) => (s.includes(date) ? s.filter((d) => d !== date) : [...s, date]));
+
+  const addExtraDay = () => {
+    if (extraDay.startsWith(form.month) && !holidays.items.some((h) => h.date === extraDay)) {
+      setHolidays((h) => ({
+        ...h,
+        items: [...h.items, { date: extraDay, name: "Added by you" }].sort((a, b) => a.date.localeCompare(b.date)),
+      }));
+      setSkip((s) => [...s, extraDay]);
+    }
+    setExtraDay("");
+  };
 
   const toggleHead = (id) =>
     setDraft((d) => ({
@@ -139,12 +181,12 @@ const CashReport = () => {
           mode: form.mode,
           total: Number(form.total),
           heads: presetHeads,
-          minRows: Number(form.minRows),
-          maxRows: Number(form.maxRows),
+          entries: Number(form.entries),
           minAmount: Number(form.minAmount),
-          crdr: form.crdr,
+          holidays: skip.map((d) => Number(d.slice(8, 10))),
         }),
       );
+      setSaved(false);
     } catch (error) {
       setRows([]);
       setStatus({ type: "error", message: error.message });
@@ -153,21 +195,31 @@ const CashReport = () => {
 
   const reportTotal = rows.reduce((sum, r) => sum + r.amount, 0);
 
-  const handleDownload = () => {
-    const header = ["Date", "Cash Head", "Amount", "CR/DR"];
-    const sheet = XLSX.utils.aoa_to_sheet([header, ...rows.map((r) => [r.date, r.head, r.amount, r.crdr])]);
-    header.forEach((_, c) => {
-      const cell = sheet[XLSX.utils.encode_cell({ r: 0, c })];
-      if (cell) cell.s = { font: { bold: true } };
-    });
-    sheet["!cols"] = [{ wch: 12 }, { wch: 32 }, { wch: 14 }, { wch: 8 }];
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, sheet, "Cash report");
-    const [year, month] = form.month.split("-").map(Number);
-    XLSX.writeFile(
-      workbook,
-      `${sanitizeFileName(company.companyName)}-cash-report-${MONTH_NAMES[month - 1]}-${year}.xlsx`,
-    );
+  const handleDownload = () => downloadCashReportExcel(company.companyName, form.month, rows);
+
+  const handleSaveReport = async () => {
+    if (readOnly) return setStatus({ type: "error", message: readOnlyMessage });
+    if (!rows.length || saved) return;
+    setSubmitting(true);
+    try {
+      await saveCashReport({
+        companyId,
+        month: form.month,
+        mode: form.mode,
+        total: Number(form.total),
+        presetName: selectedPreset?.name,
+        entries: Number(form.entries),
+        minAmount: Number(form.minAmount),
+        holidays: skip,
+        rows,
+      });
+      setSaved(true);
+      setStatus({ type: "success", message: `Saved the ${monthLabel(form.month)} report to Cash report history.` });
+    } catch (error) {
+      setStatus({ type: "error", message: error?.response?.data?.message || "Unable to save the report. Please retry." });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (companyLoading) return <LoadingScreen message="Loading client…" />;
@@ -277,7 +329,13 @@ const CashReport = () => {
                 </div>
               </fieldset>
               <div className="flex gap-2">
-                <button type="submit" data-save disabled={submitting || readOnly} className="ie-btn-primary">
+                {/* Ctrl+S saves the preset until a report is generated, then it saves the report. */}
+                <button
+                  type="submit"
+                  data-save={rows.length ? undefined : true}
+                  disabled={submitting || readOnly}
+                  className="ie-btn-primary"
+                >
                   <FiSave />
                   {draft.id ? "Save changes" : "Save preset"}
                 </button>
@@ -368,11 +426,15 @@ const CashReport = () => {
               />
             </label>
             <label className="text-sm text-slate-700">
-              CR/DR
-              <select value={form.crdr} onChange={setField("crdr")} className="ie-input mt-2">
-                <option value="DR">DR</option>
-                <option value="CR">CR</option>
-              </select>
+              Number of entries {perWeek ? "per week" : "in the month"}
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={form.entries}
+                onChange={setField("entries")}
+                className="ie-input mt-2"
+              />
             </label>
 
             <fieldset className="sm:col-span-2 lg:col-span-4">
@@ -384,19 +446,53 @@ const CashReport = () => {
                 </label>
                 <label className="flex items-center gap-2">
                   <input type="radio" name="mode" checked={perWeek} onChange={() => setMode("weekly")} />
-                  Weekly, evenly divided (1–7, 8–14, 15–21, 22–end)
+                  Weekly, evenly divided (Monday to Sunday)
                 </label>
               </div>
             </fieldset>
 
-            <label className="text-sm text-slate-700">
-              Min entries {perWeek ? "per week" : ""}
-              <input type="number" min="1" value={form.minRows} onChange={setField("minRows")} className="ie-input mt-2" />
-            </label>
-            <label className="text-sm text-slate-700">
-              Max entries {perWeek ? "per week" : ""}
-              <input type="number" min="1" value={form.maxRows} onChange={setField("maxRows")} className="ie-input mt-2" />
-            </label>
+            <fieldset className="sm:col-span-2 lg:col-span-4">
+              <legend className="mb-2 text-sm text-slate-700">
+                Holidays in {monthLabel(form.month)} (ticked days get no entries)
+              </legend>
+              {holidays.loading ? (
+                <p className="text-sm text-slate-500">Loading the Indian holiday calendar…</p>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2 text-sm text-slate-800">
+                  {holidays.offline ? (
+                    <p className="w-full text-sm text-amber-700">
+                      Couldn&apos;t load the holiday calendar (no internet?). Add this month&apos;s holidays below.
+                    </p>
+                  ) : holidays.items.length === 0 ? (
+                    <span className="text-slate-500">No public holidays this month.</span>
+                  ) : null}
+                  {holidays.items.map((h) => (
+                    <label
+                      key={h.date}
+                      className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-1.5"
+                    >
+                      <input type="checkbox" checked={skip.includes(h.date)} onChange={() => toggleSkip(h.date)} />
+                      {Number(h.date.slice(8, 10))} · {h.name}
+                    </label>
+                  ))}
+                  <span className="flex items-center gap-2">
+                    <input
+                      type="date"
+                      aria-label="Add a holiday"
+                      value={extraDay}
+                      min={`${form.month}-01`}
+                      max={`${form.month}-31`}
+                      onChange={(e) => setExtraDay(e.target.value)}
+                      className="ie-input"
+                    />
+                    <button type="button" onClick={addExtraDay} disabled={!extraDay} className="ie-btn-secondary ie-btn-sm">
+                      Add holiday
+                    </button>
+                  </span>
+                </div>
+              )}
+            </fieldset>
+
             <label className="text-sm text-slate-700">
               Min amount per entry (₹)
               <input
@@ -422,10 +518,26 @@ const CashReport = () => {
               <span className="text-sm text-slate-600">
                 {rows.length} entries · total ₹{formatAmount(reportTotal)}
               </span>
-              <button type="button" onClick={handleDownload} className="ie-btn-primary ie-btn-sm">
-                <FiDownload />
-                Download Excel
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  data-save
+                  onClick={handleSaveReport}
+                  disabled={submitting || saved || readOnly}
+                  className="ie-btn-primary ie-btn-sm"
+                >
+                  <FiSave />
+                  {saved ? "Saved" : "Save report"}
+                </button>
+                <button type="button" onClick={handleDownload} className="ie-btn-secondary ie-btn-sm">
+                  <FiDownload />
+                  Download Excel
+                </button>
+                <Link to={companyCashReportHistoryPath(companyId)} className="ie-btn-secondary ie-btn-sm">
+                  <FiArchive />
+                  History
+                </Link>
+              </div>
             </header>
             <div className="max-h-[60vh] overflow-y-auto">
               <table className="min-w-full divide-y divide-slate-100 text-sm text-slate-700">

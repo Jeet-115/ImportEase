@@ -9,6 +9,8 @@ export const COLLECTION_LABELS = {
   partyMasters: "Party masters",
   cashHeads: "Cash heads",
   cashPresets: "Cash head presets",
+  cashReports: "Cash reports",
+  holidayCalendar: "Holiday calendar",
   ledgerNames: "Ledger names",
   gstinNumbers: "GST state codes",
   gstr2bImports: "GSTR-2B imports",

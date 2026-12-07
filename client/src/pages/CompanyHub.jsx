@@ -5,6 +5,7 @@ import {
   FiCornerDownRight,
   FiEdit3,
   FiLayers,
+  FiArchive,
   FiFileText,
   FiList,
   FiShuffle,
@@ -20,6 +21,7 @@ import { useMenuKeys } from "../hooks/useMenuKeys.js";
 import {
   companyCashHeadsPath,
   companyCashReportPath,
+  companyCashReportHistoryPath,
   companyComparisonsPath,
   companyHistoryGstr2APath,
   companyHistoryGstr2BPath,
@@ -115,6 +117,13 @@ const featureGroups = (companyId) => [
         to: companyCashReportPath(companyId),
         tag: "cash",
       },
+      {
+        icon: FiArchive,
+        title: "Cash report history",
+        text: "Saved cash reports for this client: view the entries or download them again.",
+        to: companyCashReportHistoryPath(companyId),
+        tag: "cash",
+      },
     ],
   },
   {
@@ -173,6 +182,8 @@ const HOTKEYS = {
   "process-sales-data": "P",
   "history-sales-data": "Y",
   "cash-heads": "C",
+  "cash-report": "T",
+  "cash-report-history": "O",
   "party-masters": "R",
   "ledger-names": "L",
   comparisons: "M",
