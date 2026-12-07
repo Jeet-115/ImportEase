@@ -1,10 +1,12 @@
-// Export / import of the whole data folder as one JSON file.
+// Export / import of the whole data folder as one .zip file.
 // Only top-level *.json files are moved; the auth folder (login, device id) and backups stay put.
 import { app, dialog } from "electron";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import fs from "node:fs";
 import path from "node:path";
 
 const FORMAT = "importease-data";
+const MANIFEST = "importease-export.json";
 const VALID_NAME = /^[A-Za-z0-9_-]+$/;
 
 const listCollections = (dir) =>
@@ -30,18 +32,21 @@ const stamp = () =>
 export const exportData = async (win, dir) => {
   const { canceled, filePath } = await dialog.showSaveDialog(win, {
     title: "Export ImportEase data",
-    defaultPath: `ImportEase-data-${stamp().slice(0, 10)}.json`,
-    filters: [{ name: "ImportEase data", extensions: ["json"] }],
+    defaultPath: `ImportEase-data-${stamp().slice(0, 10)}.zip`,
+    filters: [{ name: "ImportEase data", extensions: ["zip"] }],
   });
   if (canceled || !filePath) return { canceled: true };
-  const payload = {
+  const manifest = {
     format: FORMAT,
     version: 1,
     appVersion: app.getVersion(),
     exportedAt: new Date().toISOString(),
-    collections: readAllData(dir),
   };
-  fs.writeFileSync(filePath, JSON.stringify(payload), "utf8");
+  const files = { [MANIFEST]: strToU8(JSON.stringify(manifest, null, 2)) };
+  for (const name of listCollections(dir)) {
+    files[`${name}.json`] = fs.readFileSync(path.join(dir, `${name}.json`));
+  }
+  fs.writeFileSync(filePath, zipSync(files, { level: 6 }));
   return { ok: true, filePath };
 };
 
@@ -57,24 +62,38 @@ export const pickImportFile = async (win, dir) => {
   const { canceled, filePaths } = await dialog.showOpenDialog(win, {
     title: "Import ImportEase data",
     properties: ["openFile"],
-    filters: [{ name: "ImportEase data", extensions: ["json"] }],
+    filters: [{ name: "ImportEase data", extensions: ["zip"] }],
   });
   if (canceled || !filePaths?.[0]) return { canceled: true };
-  let parsed;
+  let manifest;
+  const collections = {};
   try {
-    parsed = JSON.parse(fs.readFileSync(filePaths[0], "utf8"));
+    const entries = unzipSync(fs.readFileSync(filePaths[0]));
+    for (const [entry, bytes] of Object.entries(entries)) {
+      // Files may sit at the top of the zip or inside one folder (a zipped ImportEaseStorage).
+      // Windows' own "Compress" writes backslashes, so split on both.
+      const parts = entry.split(/[\\/]/);
+      const base = parts.pop();
+      if (!base.endsWith(".json") || parts.includes("auth") || parts.includes("backups")) continue;
+      const text = strFromU8(bytes);
+      const data = text.trim() ? JSON.parse(text) : [];
+      if (base === MANIFEST) manifest = data;
+      else collections[base.slice(0, -5)] = data;
+    }
   } catch {
-    return { error: "This file could not be read. Pick a file made with Export data." };
+    return { error: "This file could not be read. Pick a .zip made with Export data." };
   }
-  if (parsed?.format !== FORMAT || !isValidCollections(parsed.collections)) {
-    return { error: "This is not an ImportEase data file. Pick a file made with Export data." };
+  const known = ["companyMasters", "partyMasters", "gstr2bImports"];
+  const looksRight = manifest?.format === FORMAT || known.some((k) => k in collections);
+  if (!looksRight || !isValidCollections(collections)) {
+    return { error: "This is not an ImportEase data file. Pick a .zip made with Export data." };
   }
   return {
     ok: true,
     fileName: path.basename(filePaths[0]),
-    exportedAt: parsed.exportedAt,
-    appVersion: parsed.appVersion,
-    incoming: parsed.collections,
+    exportedAt: manifest?.exportedAt,
+    appVersion: manifest?.appVersion,
+    incoming: collections,
     local: readAllData(dir),
   };
 };

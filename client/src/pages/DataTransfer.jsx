@@ -177,7 +177,7 @@ const DataTransfer = () => {
         <div className="ie-card space-y-3 p-5">
           <h2 className="ie-section-title">Export</h2>
           <p className="text-sm text-slate-600">
-            Saves every client and all their records to one file. Your login is not included.
+            Saves every client and all their records to one .zip file you can share. Your login is not included.
           </p>
           <button type="button" className="ie-btn-primary" onClick={onExport} disabled={busy}>
             <FiDownload aria-hidden /> Export data…
@@ -186,7 +186,7 @@ const DataTransfer = () => {
         <div className="ie-card space-y-3 p-5">
           <h2 className="ie-section-title">Import</h2>
           <p className="text-sm text-slate-600">
-            Pick a file made with Export. You choose what to bring in before anything changes, and
+            Pick a .zip made with Export. You choose what to bring in before anything changes, and
             your current data is backed up first.
           </p>
           <button type="button" className="ie-btn-primary" onClick={onPick} disabled={busy}>
