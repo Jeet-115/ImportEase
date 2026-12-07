@@ -8,6 +8,7 @@ export const COLLECTION_LABELS = {
   companyMasters: "Clients",
   partyMasters: "Party masters",
   cashHeads: "Cash heads",
+  cashPresets: "Cash head presets",
   ledgerNames: "Ledger names",
   gstinNumbers: "GST state codes",
   gstr2bImports: "GSTR-2B imports",

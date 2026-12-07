@@ -1,0 +1,473 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { FiDownload, FiEdit2, FiRefreshCw, FiSave, FiShuffle, FiTrash2, FiX } from "react-icons/fi";
+import { useNavigate } from "react-router-dom";
+import * as XLSX from "xlsx-js-style";
+import BackButton from "../components/BackButton.jsx";
+import ConfirmDialog from "../components/ConfirmDialog.jsx";
+import PlanRestrictionBanner from "../components/PlanRestrictionBanner.jsx";
+import LoadingScreen from "../components/ui/LoadingScreen.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
+import { useCompanyFromRoute } from "../hooks/useCompanyFromRoute.js";
+import { useStatusToast } from "../hooks/useStatusToast.js";
+import { fetchCashHeads } from "../services/cashHeadService.js";
+import {
+  createCashPreset,
+  deleteCashPreset,
+  fetchCashPresets,
+  updateCashPreset,
+} from "../services/cashPresetService.js";
+import { generateCashReport } from "../utils/cashReport.js";
+import { sanitizeFileName } from "../utils/fileUtils.js";
+import { getPlanRestrictionMessage } from "../utils/planAccess.js";
+
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const thisMonth = () => new Date().toISOString().slice(0, 7);
+const formatAmount = (n) => n.toLocaleString("en-IN");
+const emptyPreset = { id: null, name: "", cashHeadIds: [] };
+
+const CashReport = () => {
+  const { user, isPlanRestricted } = useAuth();
+  const navigate = useNavigate();
+  const { company, loading: companyLoading, error: companyError, hubPath, companyId } =
+    useCompanyFromRoute();
+
+  const [cashHeads, setCashHeads] = useState([]);
+  const [presets, setPresets] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [status, setStatus] = useState({ type: "", message: "" });
+  useStatusToast(status);
+  const [draft, setDraft] = useState(emptyPreset);
+  const [confirmState, setConfirmState] = useState({ open: false, target: null });
+  const [form, setForm] = useState({
+    presetId: "",
+    month: thisMonth(),
+    mode: "random",
+    total: "",
+    crdr: "DR",
+    minRows: 10,
+    maxRows: 20,
+    minAmount: 100,
+  });
+  const [rows, setRows] = useState([]);
+
+  const readOnly = !user?.isMaster && isPlanRestricted;
+  const readOnlyMessage = readOnly ? getPlanRestrictionMessage(user?.planStatus) : "";
+  const headName = useMemo(() => new Map(cashHeads.map((h) => [h._id, h.name])), [cashHeads]);
+
+  const load = useCallback(async () => {
+    if (!companyId) return;
+    setLoading(true);
+    try {
+      const [heads, saved] = await Promise.all([fetchCashHeads(companyId), fetchCashPresets(companyId)]);
+      setCashHeads(heads.data || []);
+      setPresets(saved.data || []);
+    } catch (error) {
+      console.error("Failed to load cash report data:", error);
+      setStatus({ type: "error", message: "Unable to load cash heads and presets. Please try again." });
+    } finally {
+      setLoading(false);
+    }
+  }, [companyId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const setField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+
+  const setMode = (mode) =>
+    setForm((f) => ({ ...f, mode, ...(mode === "weekly" ? { minRows: 3, maxRows: 6 } : { minRows: 10, maxRows: 20 }) }));
+
+  const toggleHead = (id) =>
+    setDraft((d) => ({
+      ...d,
+      cashHeadIds: d.cashHeadIds.includes(id) ? d.cashHeadIds.filter((x) => x !== id) : [...d.cashHeadIds, id],
+    }));
+
+  const handleSavePreset = async (e) => {
+    e.preventDefault();
+    if (readOnly) return setStatus({ type: "error", message: readOnlyMessage });
+    if (!draft.name.trim()) return setStatus({ type: "error", message: "Preset name is required." });
+    if (!draft.cashHeadIds.length)
+      return setStatus({ type: "error", message: "Pick at least one cash head for the preset." });
+
+    setSubmitting(true);
+    try {
+      const payload = { companyId, name: draft.name.trim(), cashHeadIds: draft.cashHeadIds };
+      if (draft.id) await updateCashPreset(draft.id, payload);
+      else await createCashPreset(payload);
+      setStatus({ type: "success", message: draft.id ? "Preset updated." : "Preset saved." });
+      setDraft(emptyPreset);
+      await load();
+    } catch (error) {
+      setStatus({ type: "error", message: error?.response?.data?.message || "Unable to save preset. Please retry." });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeletePreset = async (preset) => {
+    if (readOnly) return setStatus({ type: "error", message: readOnlyMessage });
+    setSubmitting(true);
+    try {
+      await deleteCashPreset(preset._id);
+      if (form.presetId === preset._id) setForm((f) => ({ ...f, presetId: "" }));
+      if (draft.id === preset._id) setDraft(emptyPreset);
+      setStatus({ type: "success", message: "Preset deleted." });
+      await load();
+    } catch (error) {
+      setStatus({ type: "error", message: error?.response?.data?.message || "Unable to delete preset. Please retry." });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const selectedPreset = presets.find((p) => p._id === form.presetId);
+  // Heads deleted after the preset was saved simply drop out.
+  const presetHeads = (selectedPreset?.cashHeadIds || []).map((id) => headName.get(id)).filter(Boolean);
+
+  const handleGenerate = (e) => {
+    e?.preventDefault();
+    const [year, month] = form.month.split("-").map(Number);
+    if (!year || !month) return setStatus({ type: "error", message: "Pick a month." });
+    try {
+      setRows(
+        generateCashReport({
+          year,
+          month,
+          mode: form.mode,
+          total: Number(form.total),
+          heads: presetHeads,
+          minRows: Number(form.minRows),
+          maxRows: Number(form.maxRows),
+          minAmount: Number(form.minAmount),
+          crdr: form.crdr,
+        }),
+      );
+    } catch (error) {
+      setRows([]);
+      setStatus({ type: "error", message: error.message });
+    }
+  };
+
+  const reportTotal = rows.reduce((sum, r) => sum + r.amount, 0);
+
+  const handleDownload = () => {
+    const header = ["Date", "Cash Head", "Amount", "CR/DR"];
+    const sheet = XLSX.utils.aoa_to_sheet([header, ...rows.map((r) => [r.date, r.head, r.amount, r.crdr])]);
+    header.forEach((_, c) => {
+      const cell = sheet[XLSX.utils.encode_cell({ r: 0, c })];
+      if (cell) cell.s = { font: { bold: true } };
+    });
+    sheet["!cols"] = [{ wch: 12 }, { wch: 32 }, { wch: 14 }, { wch: 8 }];
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, sheet, "Cash report");
+    const [year, month] = form.month.split("-").map(Number);
+    XLSX.writeFile(
+      workbook,
+      `${sanitizeFileName(company.companyName)}-cash-report-${MONTH_NAMES[month - 1]}-${year}.xlsx`,
+    );
+  };
+
+  if (companyLoading) return <LoadingScreen message="Loading client…" />;
+
+  if (companyError || !company) {
+    return (
+      <main className="flex min-h-[40vh] flex-col items-center justify-center gap-3 p-6 text-center">
+        <p className="text-lg text-rose-600">{companyError || "Client not found."}</p>
+        <button type="button" onClick={() => navigate("/")} className="ie-btn-primary">
+          Back to clients
+        </button>
+      </main>
+    );
+  }
+
+  const perWeek = form.mode === "weekly";
+
+  return (
+    <main className="space-y-6">
+      <section className="mx-auto max-w-5xl space-y-5">
+        <BackButton label="Back to client" fallback={hubPath} />
+
+        <header className="ie-card space-y-3 p-6 shadow-lg sm:p-8">
+          <p className="ie-eyebrow">Cash · Cash report</p>
+          <h1 className="ie-page-title">{company.companyName}</h1>
+          <p className="text-sm text-slate-600">
+            Save presets of cash heads, then generate a month&apos;s cash entries that add up to the amount you
+            enter, spread randomly across the month or evenly across its weeks.
+          </p>
+        </header>
+
+        <PlanRestrictionBanner />
+
+        {status.message ? (
+          <div
+            role={status.type === "error" ? "alert" : "status"}
+            className={`rounded-2xl border px-4 py-3 text-sm shadow ${
+              status.type === "error"
+                ? "border-rose-200 bg-rose-50 text-rose-700"
+                : "border-emerald-200 bg-emerald-50 text-emerald-700"
+            }`}
+          >
+            {status.message}
+          </div>
+        ) : null}
+
+        <section className="ie-card space-y-4 p-6 shadow-lg">
+          <h2 className="text-lg font-semibold text-slate-900">{draft.id ? "Edit preset" : "New preset"}</h2>
+          {loading ? (
+            <div className="flex justify-center py-6 text-slate-500">
+              <FiRefreshCw className="animate-spin text-lg" />
+            </div>
+          ) : cashHeads.length === 0 ? (
+            <p className="text-sm text-slate-600">
+              This client has no cash heads yet. Add them in Cash heads first.
+            </p>
+          ) : (
+            <form onSubmit={handleSavePreset} className="space-y-4">
+              <label className="block text-sm text-slate-700">
+                Preset name
+                <input
+                  type="text"
+                  value={draft.name}
+                  onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+                  className="ie-input mt-2"
+                  placeholder="e.g. Office expenses"
+                  disabled={submitting || readOnly}
+                />
+              </label>
+              <fieldset>
+                <legend className="mb-2 flex w-full items-center justify-between text-sm text-slate-700">
+                  <span>
+                    Cash heads ({draft.cashHeadIds.length} of {cashHeads.length})
+                  </span>
+                  <span className="flex gap-2">
+                    <button
+                      type="button"
+                      className="ie-btn-secondary ie-btn-sm"
+                      onClick={() => setDraft((d) => ({ ...d, cashHeadIds: cashHeads.map((h) => h._id) }))}
+                    >
+                      All
+                    </button>
+                    <button
+                      type="button"
+                      className="ie-btn-secondary ie-btn-sm"
+                      onClick={() => setDraft((d) => ({ ...d, cashHeadIds: [] }))}
+                    >
+                      None
+                    </button>
+                  </span>
+                </legend>
+                <div className="grid max-h-60 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+                  {cashHeads.map((h) => (
+                    <label
+                      key={h._id}
+                      className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={draft.cashHeadIds.includes(h._id)}
+                        onChange={() => toggleHead(h._id)}
+                        disabled={submitting || readOnly}
+                      />
+                      {h.name}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="flex gap-2">
+                <button type="submit" data-save disabled={submitting || readOnly} className="ie-btn-primary">
+                  <FiSave />
+                  {draft.id ? "Save changes" : "Save preset"}
+                </button>
+                {draft.id ? (
+                  <button type="button" onClick={() => setDraft(emptyPreset)} className="ie-btn-secondary">
+                    <FiX />
+                    Cancel
+                  </button>
+                ) : null}
+              </div>
+            </form>
+          )}
+
+          {presets.length ? (
+            <table className="min-w-full divide-y divide-slate-100 text-sm text-slate-700">
+              <thead className="bg-slate-50/80">
+                <tr>
+                  <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-slate-600">Preset</th>
+                  <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-slate-600">Cash heads</th>
+                  <th scope="col" className="px-4 py-3 text-right text-xs font-semibold text-slate-600">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {presets.map((p) => (
+                  <tr key={p._id} className="border-b border-slate-100 last:border-none">
+                    <td className="px-4 py-3 font-medium text-slate-900">{p.name}</td>
+                    <td className="px-4 py-3 text-slate-600">
+                      {p.cashHeadIds.map((id) => headName.get(id)).filter(Boolean).join(", ") || "—"}
+                    </td>
+                    <td className="w-48 px-4 py-3">
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          className="ie-btn-secondary ie-btn-sm"
+                          disabled={submitting || readOnly}
+                          onClick={() => setDraft({ id: p._id, name: p.name, cashHeadIds: p.cashHeadIds })}
+                        >
+                          <FiEdit2 />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="ie-btn-danger ie-btn-sm"
+                          aria-label={`Delete ${p.name}`}
+                          disabled={submitting || readOnly}
+                          onClick={() => setConfirmState({ open: true, target: p })}
+                        >
+                          <FiTrash2 />
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
+        </section>
+
+        <section className="ie-card space-y-4 p-6 shadow-lg">
+          <h2 className="text-lg font-semibold text-slate-900">Generate report</h2>
+          <form onSubmit={handleGenerate} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="text-sm text-slate-700">
+              Preset
+              <select value={form.presetId} onChange={setField("presetId")} className="ie-input mt-2">
+                <option value="">Select a preset</option>
+                {presets.map((p) => (
+                  <option key={p._id} value={p._id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm text-slate-700">
+              Month
+              <input type="month" value={form.month} onChange={setField("month")} className="ie-input mt-2" />
+            </label>
+            <label className="text-sm text-slate-700">
+              Total amount (₹)
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={form.total}
+                onChange={setField("total")}
+                className="ie-input mt-2"
+                placeholder="e.g. 40000"
+              />
+            </label>
+            <label className="text-sm text-slate-700">
+              CR/DR
+              <select value={form.crdr} onChange={setField("crdr")} className="ie-input mt-2">
+                <option value="DR">DR</option>
+                <option value="CR">CR</option>
+              </select>
+            </label>
+
+            <fieldset className="sm:col-span-2 lg:col-span-4">
+              <legend className="mb-2 text-sm text-slate-700">Split</legend>
+              <div className="flex flex-wrap gap-4 text-sm text-slate-800">
+                <label className="flex items-center gap-2">
+                  <input type="radio" name="mode" checked={!perWeek} onChange={() => setMode("random")} />
+                  Randomly across the month
+                </label>
+                <label className="flex items-center gap-2">
+                  <input type="radio" name="mode" checked={perWeek} onChange={() => setMode("weekly")} />
+                  Weekly, evenly divided (1–7, 8–14, 15–21, 22–end)
+                </label>
+              </div>
+            </fieldset>
+
+            <label className="text-sm text-slate-700">
+              Min entries {perWeek ? "per week" : ""}
+              <input type="number" min="1" value={form.minRows} onChange={setField("minRows")} className="ie-input mt-2" />
+            </label>
+            <label className="text-sm text-slate-700">
+              Max entries {perWeek ? "per week" : ""}
+              <input type="number" min="1" value={form.maxRows} onChange={setField("maxRows")} className="ie-input mt-2" />
+            </label>
+            <label className="text-sm text-slate-700">
+              Min amount per entry (₹)
+              <input
+                type="number"
+                min="1"
+                value={form.minAmount}
+                onChange={setField("minAmount")}
+                className="ie-input mt-2"
+              />
+            </label>
+            <div className="flex items-end gap-2">
+              <button type="submit" className="ie-btn-primary">
+                <FiShuffle />
+                {rows.length ? "Regenerate" : "Generate"}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        {rows.length ? (
+          <section className="ie-card p-0 shadow-lg">
+            <header className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <span className="text-sm text-slate-600">
+                {rows.length} entries · total ₹{formatAmount(reportTotal)}
+              </span>
+              <button type="button" onClick={handleDownload} className="ie-btn-primary ie-btn-sm">
+                <FiDownload />
+                Download Excel
+              </button>
+            </header>
+            <div className="max-h-[60vh] overflow-y-auto">
+              <table className="min-w-full divide-y divide-slate-100 text-sm text-slate-700">
+                <thead className="bg-slate-50/80">
+                  <tr>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-slate-600">Date</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-slate-600">Cash Head</th>
+                    <th scope="col" className="px-4 py-3 text-right text-xs font-semibold text-slate-600">Amount</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-slate-600">CR/DR</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r, i) => (
+                    <tr key={i} className="border-b border-slate-100 last:border-none">
+                      <td className="px-4 py-2">{r.date}</td>
+                      <td className="px-4 py-2 font-medium text-slate-900">{r.head}</td>
+                      <td className="px-4 py-2 text-right">{formatAmount(r.amount)}</td>
+                      <td className="px-4 py-2">{r.crdr}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ) : null}
+      </section>
+
+      <ConfirmDialog
+        open={confirmState.open}
+        title="Delete preset?"
+        message={`Are you sure you want to delete "${confirmState.target?.name}"? This cannot be undone.`}
+        confirmText="Delete"
+        cancelText="Cancel"
+        onCancel={() => setConfirmState({ open: false, target: null })}
+        onConfirm={() => {
+          const { target } = confirmState;
+          setConfirmState({ open: false, target: null });
+          if (target) handleDeletePreset(target);
+        }}
+      />
+    </main>
+  );
+};
+
+export default CashReport;

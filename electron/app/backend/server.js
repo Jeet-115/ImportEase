@@ -11,6 +11,7 @@ import salesDataImportRoutes from "./routes/salesDataImportRoutes.js";
 import ledgerNameRoutes from "./routes/ledgernameroutes.js";
 import partyMasterRoutes from "./routes/partymasterroutes.js";
 import cashHeadRoutes from "./routes/cashHeadRoutes.js";
+import cashPresetRoutes from "./routes/cashPresetRoutes.js";
 import softwareAuthRoutes from "./routes/softwareAuthRoutes.js";
 import carryForwardRoutes from "./routes/carryforwardroutes.js";
 import { initFileStore } from "./storage/fileStore.js";
@@ -69,6 +70,7 @@ app.use("/api/sales-data-imports", softwareAuthGuard, salesDataImportRoutes);
 app.use("/api/ledger-names", softwareAuthGuard, ledgerNameRoutes);
 app.use("/api/party-masters", softwareAuthGuard, partyMasterRoutes);
 app.use("/api/cash-heads", softwareAuthGuard, cashHeadRoutes);
+app.use("/api/cash-presets", softwareAuthGuard, cashPresetRoutes);
 app.use("/api/carry-forward", softwareAuthGuard, carryForwardRoutes);
 
 // Root route

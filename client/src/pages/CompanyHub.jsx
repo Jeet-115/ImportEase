@@ -5,6 +5,7 @@ import {
   FiCornerDownRight,
   FiEdit3,
   FiLayers,
+  FiFileText,
   FiList,
   FiShuffle,
   FiTrendingUp,
@@ -18,6 +19,7 @@ import { useCompanyFromRoute } from "../hooks/useCompanyFromRoute";
 import { useMenuKeys } from "../hooks/useMenuKeys.js";
 import {
   companyCashHeadsPath,
+  companyCashReportPath,
   companyComparisonsPath,
   companyHistoryGstr2APath,
   companyHistoryGstr2BPath,
@@ -104,6 +106,13 @@ const featureGroups = (companyId) => [
         title: "Cash heads",
         text: "Maintain cash heads for this client — add manually or import Excel/CSV.",
         to: companyCashHeadsPath(companyId),
+        tag: "cash",
+      },
+      {
+        icon: FiFileText,
+        title: "Cash report",
+        text: "Pick a preset of cash heads and generate a month's random cash entries as Excel.",
+        to: companyCashReportPath(companyId),
         tag: "cash",
       },
     ],
