@@ -3152,7 +3152,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                         return null;
                       }
                       return (
-                        <th
+                        <th scope="col"
                           key={column}
                           className={`px-2 py-2 text-left font-semibold border-b border-slate-200 ${
                             column === 'Ledger Name' ? 'pr-4 border-r-2 border-slate-200' : ''
@@ -3164,7 +3164,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                     })}
                     {/* Add grouped header for the ledger editing fields */}
                     {activeColumns.some(col => ['Accept Credit', 'Action', 'Action Reason', 'Narration', 'ITC Availability'].includes(col)) && (
-                      <th 
+                      <th scope="col" 
                         colSpan={
                           activeColumns.filter(col =>
                             ['Accept Credit', 'Action', 'Action Reason', 'Narration', 'ITC Availability'].includes(col)
@@ -3182,37 +3182,37 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                       if (['Accept Credit', 'Action', 'Action Reason', 'ITC Availability'].includes(column)) {
                         return null;
                       }
-                      return <th key={`sub-${column}`} className="invisible"></th>;
+                      return <th scope="col" key={`sub-${column}`} className="invisible"></th>;
                     })}
                     {/* Add sub-headers for the grouped fields */}
-                    <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                    <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                       Apply Below
                     </th>
                     {activeColumns.includes('ITC Availability') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         ITC Availability
                       </th>
                     )}
                     {activeColumns.includes('Accept Credit') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         Accept Credit
                       </th>
                     )}
                     {activeColumns.includes('Action') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         Action
                       </th>
                     )}
-                    <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                    <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                       Apply Below
                     </th>
                     {activeColumns.includes('Action Reason') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         Reason
                       </th>
                     )}
                     {activeColumns.includes('Narration') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         Narration
                       </th>
                     )}
@@ -3602,24 +3602,24 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
           <table className="min-w-[1600px] text-xs text-slate-700 table-fixed mb-20">
             <thead className="bg-amber-50">
               <tr>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Date</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Vch No</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Supplier Name</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">GSTIN</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">State</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Supplier State</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Taxable Value</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Rate %</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">IGST</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">CGST</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">SGST/UTGST</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Cess</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Reverse Charge</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">ITC Availability</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Ledger Name</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Action</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Action Reason</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Narration</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Date</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Vch No</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Supplier Name</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">GSTIN</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">State</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Supplier State</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Taxable Value</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Rate %</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">IGST</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">CGST</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">SGST/UTGST</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Cess</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Reverse Charge</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">ITC Availability</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Ledger Name</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Action</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Action Reason</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Narration</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-amber-50">

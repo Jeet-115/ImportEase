@@ -641,16 +641,16 @@ const PartyMasterManager = () => {
               <table className="min-w-full divide-y divide-amber-50 text-sm text-slate-700">
                 <thead className="bg-amber-50/50">
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
                       #
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
                       Party Name
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
                       GSTIN/UIN
                     </th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600">
+                    <th scope="col" className="px-4 py-3 text-right text-xs font-semibold text-slate-600">
                       Actions
                     </th>
                   </tr>

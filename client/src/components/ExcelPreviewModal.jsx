@@ -49,7 +49,7 @@ const ExcelPreviewModal = ({
               <thead className="sticky top-0 bg-white">
                 <tr>
                   {columns.map((col) => (
-                    <th
+                    <th scope="col"
                       key={col}
                       className="px-2 py-2 text-left font-semibold border-b border-slate-100"
                     >

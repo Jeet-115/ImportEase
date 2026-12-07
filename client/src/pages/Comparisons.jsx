@@ -379,7 +379,7 @@ const Comparisons = () => {
                     Selected company: <strong>{selectedCompany?.companyName}</strong>
                   </p>
                 </div>
-                <button
+                <button aria-label="Close"
                   onClick={handleBackToSelect}
                   className="text-slate-400 hover:text-slate-600 transition"
                 >
@@ -453,7 +453,7 @@ const Comparisons = () => {
                     Company: <strong>{selectedCompany?.companyName}</strong>
                   </p>
                 </div>
-                <button
+                <button aria-label="Close"
                   onClick={handleBackToSelect}
                   className="text-slate-400 hover:text-slate-600 transition"
                 >
@@ -560,7 +560,7 @@ const Comparisons = () => {
                     Company: <strong>{selectedCompany?.companyName}</strong>
                   </p>
                 </div>
-                <button
+                <button aria-label="Close"
                   onClick={handleBackToSelect}
                   className="text-slate-400 hover:text-slate-600 transition"
                 >

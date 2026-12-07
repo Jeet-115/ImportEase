@@ -1750,10 +1750,10 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
             <table className="min-w-full text-sm text-slate-600">
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wider text-slate-500">
-                  <th className="px-2 py-2">Imported At</th>
-                  <th className="px-2 py-2">Source File</th>
-                  <th className="px-2 py-2">Rows</th>
-                  <th className="px-2 py-2">Actions</th>
+                  <th scope="col" className="px-2 py-2">Imported At</th>
+                  <th scope="col" className="px-2 py-2">Source File</th>
+                  <th scope="col" className="px-2 py-2">Rows</th>
+                  <th scope="col" className="px-2 py-2">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -1927,7 +1927,7 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
                     <FiRefreshCw className="text-blue-500" />
                     Pending invoices from previous months
                   </h4>
-                  <button
+                  <button aria-label="Close"
                     onClick={() => setCarryForwardPanel((prev) => ({ ...prev, open: false }))}
                     className="text-slate-400 hover:text-slate-600"
                   >
@@ -1954,7 +1954,7 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
                       <table className="w-full text-xs">
                         <thead className="bg-slate-50 sticky top-0">
                           <tr>
-                            <th className="px-2 py-1 text-left border-b">
+                            <th scope="col" className="px-2 py-1 text-left border-b">
                               <input
                                 type="checkbox"
                                 checked={
@@ -1977,10 +1977,10 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
                                 className="rounded"
                               />
                             </th>
-                            <th className="px-2 py-1 text-left border-b">Invoice No</th>
-                            <th className="px-2 py-1 text-left border-b">GSTIN</th>
-                            <th className="px-2 py-1 text-left border-b">Amount</th>
-                            <th className="px-2 py-1 text-left border-b">Original Month</th>
+                            <th scope="col" className="px-2 py-1 text-left border-b">Invoice No</th>
+                            <th scope="col" className="px-2 py-1 text-left border-b">GSTIN</th>
+                            <th scope="col" className="px-2 py-1 text-left border-b">Amount</th>
+                            <th scope="col" className="px-2 py-1 text-left border-b">Original Month</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -2121,7 +2121,7 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
                           return null;
                         }
                         return (
-                          <th
+                          <th scope="col"
                             key={column}
                             className={`px-1 py-1.5 text-left text-xs font-medium border-b border-slate-200 ${
                               column === 'Ledger Name' ? 'pr-4 border-r-2 border-slate-200' : ''
@@ -2133,7 +2133,7 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
                       })}
                       {/* Add grouped header for the ledger editing fields */}
                       {ledgerModalColumns.some(col => ['Accept Credit', 'Action', 'Action Reason', 'Narration', 'ITC Availability'].includes(col)) && (
-                        <th 
+                        <th scope="col" 
                           colSpan={
                             ledgerModalColumns.filter(col =>
                               ['Accept Credit', 'Action', 'Action Reason', 'Narration', 'ITC Availability'].includes(col)
@@ -2151,37 +2151,37 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
                         if (['Accept Credit', 'Action', 'Action Reason', 'Narration', 'ITC Availability'].includes(column)) {
                           return null;
                         }
-                        return <th key={`sub-${column}`} className="invisible"></th>;
+                        return <th scope="col" key={`sub-${column}`} className="invisible"></th>;
                       })}
                       {/* Add sub-headers for the grouped fields */}
-                      <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                         Apply Below
                       </th>
                       {ledgerModalColumns.includes('ITC Availability') && (
-                        <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                        <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                           ITC Availability
                         </th>
                       )}
                       {ledgerModalColumns.includes('Accept Credit') && (
-                        <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                        <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                           Accept Credit
                         </th>
                       )}
                       {ledgerModalColumns.includes('Action') && (
-                        <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                        <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                           Action
                         </th>
                       )}
-                      <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                         Apply Below
                       </th>
                       {ledgerModalColumns.includes('Action Reason') && (
-                        <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                        <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                           Reason
                         </th>
                       )}
                       {ledgerModalColumns.includes('Narration') && (
-                        <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                        <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                           Narration
                         </th>
                       )}
@@ -2787,24 +2787,24 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
                 <table className="min-w-full text-xs text-slate-700 mb-20">
                   <thead className="bg-amber-50">
                     <tr>
-                      <th className="px-2 py-2 text-left font-semibold">Date</th>
-                      <th className="px-2 py-2 text-left font-semibold">Vch No</th>
-                      <th className="px-2 py-2 text-left font-semibold">Supplier Name</th>
-                      <th className="px-2 py-2 text-left font-semibold">GSTIN</th>
-                      <th className="px-2 py-2 text-left font-semibold">State</th>
-                      <th className="px-2 py-2 text-left font-semibold">Supplier State</th>
-                      <th className="px-2 py-2 text-left font-semibold">Taxable Value</th>
-                      <th className="px-2 py-2 text-left font-semibold">Rate %</th>
-                      <th className="px-2 py-2 text-left font-semibold">IGST</th>
-                      <th className="px-2 py-2 text-left font-semibold">CGST</th>
-                      <th className="px-2 py-2 text-left font-semibold">SGST/UTGST</th>
-                      <th className="px-2 py-2 text-left font-semibold">Cess</th>
-                      <th className="px-2 py-2 text-left font-semibold">Reverse Charge</th>
-                      <th className="px-2 py-2 text-left font-semibold">ITC Availability</th>
-                      <th className="px-2 py-2 text-left font-semibold">Ledger Name</th>
-                      <th className="px-2 py-2 text-left font-semibold">Action</th>
-                      <th className="px-2 py-2 text-left font-semibold">Action Reason</th>
-                      <th className="px-2 py-2 text-left font-semibold">Narration</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">Date</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">Vch No</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">Supplier Name</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">GSTIN</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">State</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">Supplier State</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">Taxable Value</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">Rate %</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">IGST</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">CGST</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">SGST/UTGST</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">Cess</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">Reverse Charge</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">ITC Availability</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">Ledger Name</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">Action</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">Action Reason</th>
+                      <th scope="col" className="px-2 py-2 text-left font-semibold">Narration</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-amber-50">

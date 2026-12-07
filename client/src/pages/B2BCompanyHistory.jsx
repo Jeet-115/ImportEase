@@ -1351,10 +1351,10 @@ const B2BCompanyHistory = () => {
             <table className="min-w-full text-sm text-slate-600">
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wider text-slate-500">
-                  <th className="px-2 py-2">Imported At</th>
-                  <th className="px-2 py-2">Source File</th>
-                  <th className="px-2 py-2">Rows</th>
-                  <th className="px-2 py-2">Actions</th>
+                  <th scope="col" className="px-2 py-2">Imported At</th>
+                  <th scope="col" className="px-2 py-2">Source File</th>
+                  <th scope="col" className="px-2 py-2">Rows</th>
+                  <th scope="col" className="px-2 py-2">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -1600,7 +1600,7 @@ const B2BCompanyHistory = () => {
                           return null;
                         }
                         return (
-                          <th
+                          <th scope="col"
                             key={column}
                             className={`px-1 py-1.5 text-left text-xs font-medium border-b border-slate-200 ${
                               column === 'Ledger Name' ? 'pr-4 border-r-2 border-slate-200' : ''
@@ -1612,7 +1612,7 @@ const B2BCompanyHistory = () => {
                       })}
                       {/* Add grouped header for the ledger editing fields */}
                       {ledgerModalColumns.some(col => ['Accept Credit', 'Action', 'Action Reason', 'Narration'].includes(col)) && (
-                        <th 
+                        <th scope="col" 
                           colSpan={
                             ledgerModalColumns.filter(col =>
                               ['Accept Credit', 'Action', 'Action Reason', 'Narration'].includes(col)
@@ -1630,32 +1630,32 @@ const B2BCompanyHistory = () => {
                         if (['Accept Credit', 'Action', 'Action Reason', 'Narration'].includes(column)) {
                           return null;
                         }
-                        return <th key={`sub-${column}`} className="invisible"></th>;
+                        return <th scope="col" key={`sub-${column}`} className="invisible"></th>;
                       })}
                       {/* Add sub-headers for the grouped fields */}
-                      <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                         Apply Below
                       </th>
                       {ledgerModalColumns.includes('Accept Credit') && (
-                        <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                        <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                           Accept Credit
                         </th>
                       )}
                       {ledgerModalColumns.includes('Action') && (
-                        <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                        <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                           Action
                         </th>
                       )}
-                      <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                         Apply Below
                       </th>
                       {ledgerModalColumns.includes('Action Reason') && (
-                        <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                        <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                           Reason
                         </th>
                       )}
                       {ledgerModalColumns.includes('Narration') && (
-                        <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                        <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                           Narration
                         </th>
                       )}

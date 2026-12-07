@@ -324,12 +324,12 @@ const Companymasters = () => {
             <table className="ie-table">
               <thead>
                 <tr className="text-slate-500">
-                  <th className="px-3 py-2">Company Name</th>
-                  <th className="px-3 py-2">Mailing Name</th>
-                  <th className="px-3 py-2">Contact</th>
-                  <th className="px-3 py-2">Location</th>
-                  <th className="px-3 py-2">GSTIN / TAN</th>
-                  <th className="px-3 py-2">Actions</th>
+                  <th scope="col" className="px-3 py-2">Company Name</th>
+                  <th scope="col" className="px-3 py-2">Mailing Name</th>
+                  <th scope="col" className="px-3 py-2">Contact</th>
+                  <th scope="col" className="px-3 py-2">Location</th>
+                  <th scope="col" className="px-3 py-2">GSTIN / TAN</th>
+                  <th scope="col" className="px-3 py-2">Actions</th>
                 </tr>
               </thead>
               <tbody>

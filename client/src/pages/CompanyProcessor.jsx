@@ -2838,7 +2838,7 @@ const CompanyProcessor = () => {
                 <FiRefreshCw className="text-blue-500" />
                 Pending invoices from previous months
               </h2>
-              <button
+              <button aria-label="Close"
                 onClick={() => setCarryForwardPanel((prev) => ({ ...prev, open: false }))}
                 className="text-slate-400 hover:text-slate-600"
               >
@@ -2866,13 +2866,14 @@ const CompanyProcessor = () => {
                   <table className="w-full text-sm">
                     <thead className="bg-slate-50 sticky top-0">
                       <tr>
-                        <th className="px-4 py-2 text-left border-b">
+                        <th scope="col" className="px-4 py-2 text-left border-b">
                           <input
                             type="checkbox"
                             checked={
                               carryForwardPanel.pendingRows.length > 0 &&
                               carryForwardPanel.selectedRows.size === carryForwardPanel.pendingRows.length
                             }
+                            aria-label="Select all pending invoices"
                             onChange={(e) => {
                               if (e.target.checked) {
                                 setCarryForwardPanel((prev) => ({
@@ -2889,10 +2890,10 @@ const CompanyProcessor = () => {
                             className="rounded"
                           />
                         </th>
-                        <th className="px-4 py-2 text-left border-b">Invoice No</th>
-                        <th className="px-4 py-2 text-left border-b">GSTIN</th>
-                        <th className="px-4 py-2 text-left border-b">Amount</th>
-                        <th className="px-4 py-2 text-left border-b">Original Month</th>
+                        <th scope="col" className="px-4 py-2 text-left border-b">Invoice No</th>
+                        <th scope="col" className="px-4 py-2 text-left border-b">GSTIN</th>
+                        <th scope="col" className="px-4 py-2 text-left border-b">Amount</th>
+                        <th scope="col" className="px-4 py-2 text-left border-b">Original Month</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2908,6 +2909,7 @@ const CompanyProcessor = () => {
                               <input
                                 type="checkbox"
                                 checked={carryForwardPanel.selectedRows.has(idx)}
+                                aria-label={`Select invoice ${invoiceNo || idx + 1}`}
                                 onChange={() => toggleCarryForwardSelection(idx)}
                                 className="rounded"
                               />
@@ -3137,7 +3139,7 @@ const CompanyProcessor = () => {
                         return null;
                       }
                       return (
-                        <th
+                        <th scope="col"
                           key={column}
                           className={`px-2 py-2 text-left font-semibold border-b border-slate-200 ${
                             column === 'Ledger Name' ? 'pr-4 border-r-2 border-slate-200' : ''
@@ -3149,7 +3151,7 @@ const CompanyProcessor = () => {
                     })}
                     {/* Add grouped header for the ledger editing fields */}
                     {activeColumns.some(col => ['Accept Credit', 'Action', 'Action Reason', 'Narration'].includes(col)) && (
-                      <th 
+                      <th scope="col" 
                         colSpan={
                           activeColumns.filter(col =>
                             ['Accept Credit', 'Action', 'Action Reason', 'Narration'].includes(col)
@@ -3167,32 +3169,32 @@ const CompanyProcessor = () => {
                       if (['Accept Credit', 'Action', 'Action Reason'].includes(column)) {
                         return null;
                       }
-                      return <th key={`sub-${column}`} className="invisible"></th>;
+                      return <th scope="col" key={`sub-${column}`} className="invisible"></th>;
                     })}
                     {/* Add sub-headers for the grouped fields */}
-                    <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                    <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                       Apply Below
                     </th>
                     {activeColumns.includes('Accept Credit') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         Accept Credit
                       </th>
                     )}
                     {activeColumns.includes('Action') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         Action
                       </th>
                     )}
-                    <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                    <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                       Apply Below
                     </th>
                     {activeColumns.includes('Action Reason') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         Reason
                       </th>
                     )}
                     {activeColumns.includes('Narration') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         Narration
                       </th>
                     )}
