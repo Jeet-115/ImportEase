@@ -129,6 +129,17 @@ const featureGroups = (companyId) => [
   },
 ];
 
+// Readable names for the tag chips (the codes meant little to new users).
+const TAG_LABELS = {
+  "2b": "GSTR-2B",
+  "2a": "GSTR-2A",
+  master: "Master",
+  audit: "Audit",
+  setup: "Setup",
+  sales: "Sales",
+  cash: "Cash",
+};
+
 // Tally-style gateway letters, keyed by the last part of each task's route.
 const HOTKEYS = {
   "process-gstr2b": "B",
@@ -241,7 +252,7 @@ const CompanyHub = () => {
                       <Icon />
                     </span>
                     <span className="flex items-center gap-2">
-                      <span className={tagClass[tag]}>{tag}</span>
+                      <span className={tagClass[tag]}>{TAG_LABELS[tag] || tag}</span>
                       {HOTKEYS[to.split("/").pop()] ? (
                         <kbd className="ie-kbd">{HOTKEYS[to.split("/").pop()]}</kbd>
                       ) : null}
