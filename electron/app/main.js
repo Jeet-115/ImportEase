@@ -8,6 +8,7 @@ import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import crypto from "node:crypto";
 import machineIdPkg from "node-machine-id";
+import { applyImport, exportData, pickImportFile } from "./dataTransfer.js";
 
 const { machineIdSync } = machineIdPkg;
 
@@ -177,7 +178,34 @@ const buildMenuTemplate = () => {
   return [
     {
       label: "File",
-      submenu: [{ role: "quit" }],
+      submenu: [
+        {
+          label: "Export data…",
+          click: async () => {
+            try {
+              const result = await exportData(mainWindow, DATA_DIR);
+              if (result.ok) {
+                dialog.showMessageBox(mainWindow, {
+                  type: "info",
+                  message: "Data exported",
+                  detail: `Saved to:
+${result.filePath}`,
+                });
+              }
+            } catch (error) {
+              dialog.showErrorBox("Export failed", error.message);
+            }
+          },
+        },
+        {
+          label: "Import data…",
+          // The import review screen lives in the app, so open it there.
+          click: () =>
+            mainWindow?.webContents.executeJavaScript('location.hash = "#/data"'),
+        },
+        { type: "separator" },
+        { role: "quit" },
+      ],
     },
     {
       label: "Edit",
@@ -555,6 +583,9 @@ const registerIpcHandlers = () => {
   }
 
   ipcMain.handle("ping", () => "pong");
+  ipcMain.handle("data-export", () => exportData(mainWindow, DATA_DIR));
+  ipcMain.handle("data-pick-import", () => pickImportFile(mainWindow, DATA_DIR));
+  ipcMain.handle("data-apply-import", (_, collections) => applyImport(DATA_DIR, collections));
 
   ipcMain.handle("get-device-id", async () => {
     // Wait for updater locks to release

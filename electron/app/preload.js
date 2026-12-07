@@ -23,5 +23,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
   invokeApi: (path, options = {}) =>
     safeInvoke("proxy-api", { path, options }),
+
+  exportData: () => safeInvoke("data-export"),
+  pickImportFile: () => safeInvoke("data-pick-import"),
+  applyImport: (collections) => safeInvoke("data-apply-import", collections),
 });
 
