@@ -50,6 +50,7 @@ const AppLayout = () => {
       ? [["Type", "Search clients"], ["↑ ↓", "Move"], ["Enter", "Open"]]
       : []),
     ...(isHub ? [["Letter", "Open task"], ["↑ ↓", "Move"], ["Enter", "Open"]] : []),
+    ...(location.pathname === "/data" ? [["E", "Export"], ["I", "Import file"]] : []),
     ...(isHome ? [] : [["Esc", "Back"]]),
     ["Ctrl+H", "Clients"],
     ["Alt+G", "Go To", () => setPalette("goto")],
