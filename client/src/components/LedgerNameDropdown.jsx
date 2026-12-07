@@ -12,6 +12,7 @@ const LedgerNameDropdown = ({
   const [isOpen, setIsOpen] = useState(false);
   const [filteredOptions, setFilteredOptions] = useState(options);
   const [inputValue, setInputValue] = useState(value);
+  const [highlight, setHighlight] = useState(-1);
   const containerRef = useRef(null);
   const inputRef = useRef(null);
   const listRef = useRef(null);
@@ -53,12 +54,14 @@ const LedgerNameDropdown = ({
     const newValue = event.target.value;
     setInputValue(newValue);
     setIsOpen(true);
+    setHighlight(0);
     onChange?.(newValue);
   };
 
   const handleSelectOption = (optionValue) => {
     setInputValue(optionValue);
     setIsOpen(false);
+    setHighlight(-1);
     onChange?.(optionValue);
     inputRef.current?.focus();
   };
@@ -67,15 +70,43 @@ const LedgerNameDropdown = ({
     setIsOpen(true);
   };
 
+  const moveHighlight = (step) => {
+    if (!filteredOptions.length) return;
+    const next = Math.max(
+      0,
+      Math.min(filteredOptions.length - 1, highlight + step),
+    );
+    setHighlight(next);
+    const items = listRef.current?.querySelectorAll("li");
+    items?.[next]?.scrollIntoView({ block: "nearest" });
+  };
+
+  // Up/Down move through matches, Enter picks the highlighted one, Esc closes.
   const handleInputKeyDown = (event) => {
     if (event.key === "Escape") {
-      setIsOpen(false);
-      inputRef.current?.blur();
-    } else if (event.key === "Enter" && filteredOptions.length === 1) {
+      if (isOpen) {
+        // Close the list first; a second Esc leaves the field.
+        event.preventDefault();
+        setIsOpen(false);
+        setHighlight(-1);
+      } else {
+        inputRef.current?.blur();
+      }
+    } else if (event.key === "ArrowDown") {
       event.preventDefault();
-      handleSelectOption(
-        filteredOptions[0]?.name || filteredOptions[0] || inputValue
-      );
+      if (!isOpen) setIsOpen(true);
+      moveHighlight(1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      moveHighlight(-1);
+    } else if (event.key === "Enter" && isOpen) {
+      const picked =
+        filteredOptions[highlight] ??
+        (filteredOptions.length === 1 ? filteredOptions[0] : null);
+      if (picked) {
+        event.preventDefault();
+        handleSelectOption(picked?.name || picked);
+      }
     }
   };
 
@@ -90,10 +121,15 @@ const LedgerNameDropdown = ({
           onFocus={handleInputFocus}
           onKeyDown={handleInputKeyDown}
           placeholder={placeholder}
+          role="combobox"
+          aria-expanded={isOpen}
+          aria-autocomplete="list"
           className="w-56 rounded-xl border border-slate-200 bg-white px-3 py-1 pr-8 text-xs focus:outline-none focus:ring-2 focus:ring-amber-200"
         />
         <button
           type="button"
+          tabIndex={-1}
+          aria-label="Show ledger names"
           onClick={() => setIsOpen(!isOpen)}
           className="absolute right-1 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600"
         >
@@ -112,15 +148,20 @@ const LedgerNameDropdown = ({
             className="max-h-60 overflow-y-auto overscroll-contain"
           >
             {filteredOptions.length > 0 ? (
-              <ul className="py-1">
+              <ul className="py-1" role="listbox">
                 {filteredOptions.map((option, idx) => {
                   const optionValue = option?.name || option;
                   const optionId = option?._id || idx;
                   return (
                     <li
                       key={optionId}
+                      role="option"
+                      aria-selected={idx === highlight}
+                      onMouseEnter={() => setHighlight(idx)}
                       onClick={() => handleSelectOption(optionValue)}
-                      className="cursor-pointer px-3 py-2 text-xs text-slate-700 hover:bg-teal-50 active:bg-amber-100"
+                      className={`cursor-pointer px-3 py-2 text-xs text-slate-700 hover:bg-teal-50 active:bg-amber-100 ${
+                        idx === highlight ? "bg-teal-50" : ""
+                      }`}
                     >
                       {optionValue}
                     </li>
