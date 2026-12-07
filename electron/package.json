@@ -68,7 +68,7 @@
 
     "win": {
       "target": "nsis",
-      "icon": "../client/public/logo.png",
+      "icon": "app/assets/icon.ico",
       "signAndEditExecutable": false
     },
 

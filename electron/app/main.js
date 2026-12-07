@@ -443,6 +443,9 @@ const loadRenderer = async (windowInstance) => {
   }
 };
 
+// Windows groups the taskbar button and picks its icon by this id; same as build.appId.
+app.setAppUserModelId("com.jeet115.importease");
+
 const createMainWindow = async () => {
   const preloadPath = app.isPackaged
     ? path.join(__dirname, "preload.js")
@@ -456,6 +459,7 @@ const createMainWindow = async () => {
     show: false,
     backgroundColor: "#0C0C0C",
     title: "ImportEase",
+    icon: path.join(__dirname, "assets", "icon.ico"),
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,
