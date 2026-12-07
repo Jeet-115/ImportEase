@@ -197,7 +197,7 @@ const SalesDataProcessor = () => {
       <motion.main className="space-y-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
         <BackButton label="Back to client" fallback={hubPath} />
         <section className="ie-card space-y-4 p-6">
-          <h1 className="text-2xl font-bold text-slate-900">Process sales data</h1>
+          <h1 className="ie-page-title">Process sales data</h1>
           <PlanRestrictionBanner />
           <p className="text-sm text-slate-600">{readOnlyMessage}</p>
           <button
@@ -312,7 +312,7 @@ const SalesDataProcessor = () => {
             type="button"
             onClick={handleProcess}
             disabled={processing}
-            className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-5 py-2 text-sm font-semibold text-white shadow hover:bg-teal-700 disabled:opacity-60"
+            className="ie-btn-primary"
           >
             {processing ? (
               <FiRefreshCw className="animate-spin" />
@@ -344,7 +344,7 @@ const SalesDataProcessor = () => {
             <button
               type="button"
               onClick={handleDownload}
-              className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-5 py-2 text-sm font-semibold text-white shadow hover:bg-teal-700"
+              className="ie-btn-secondary"
             >
               <FiDownload />
               Download processed Excel

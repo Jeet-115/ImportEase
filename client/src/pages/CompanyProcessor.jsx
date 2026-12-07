@@ -1361,7 +1361,7 @@ const CompanyProcessor = () => {
       : "bg-rose-50 text-rose-700 border-rose-200";
     return (
       <span
-        className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${badgeClasses}`}
+        className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${badgeClasses}`}
       >
         {value}
       </span>
@@ -2511,14 +2511,14 @@ const CompanyProcessor = () => {
         <section className="w-full px-6 space-y-6">
           <BackButton label="Back to client" fallback={hubPath} />
           <motion.header
-            className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur flex flex-col gap-2"
+            className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur flex flex-col gap-2"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
           >
             <p className="ie-eyebrow">
               GSTR-2B
             </p>
-            <h1 className="text-3xl font-bold text-slate-900">
+            <h1 className="ie-page-title">
               Prepare the GSTR-2B purchase register for Tally
             </h1>
             <div className="text-sm text-slate-600 space-y-1">
@@ -2528,7 +2528,7 @@ const CompanyProcessor = () => {
             </div>
           </motion.header>
           <PlanRestrictionBanner />
-          <div className="rounded-3xl ie-card p-6 shadow-lg backdrop-blur space-y-4">
+          <div className="rounded-2xl ie-card p-6 shadow-lg backdrop-blur space-y-4">
             <h2 className="text-xl font-semibold text-slate-900">
               Processing is locked for this account
             </h2>
@@ -2546,14 +2546,14 @@ const CompanyProcessor = () => {
                     state: { company },
                   })
                 }
-                className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700"
+                className="ie-btn-primary"
               >
                 Go to Review History
               </button>
               <button
                 type="button"
                 onClick={() => navigate("/")}
-                className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="ie-btn-ghost"
               >
                 Back to dashboard
               </button>
@@ -2574,14 +2574,14 @@ const CompanyProcessor = () => {
         <BackButton label="Back to client" fallback={hubPath} />
 
         <motion.header
-          className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur flex flex-col gap-2"
+          className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur flex flex-col gap-2"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
           <p className="ie-eyebrow">
             GSTR-2B
           </p>
-          <h1 className="text-3xl font-bold text-slate-900">
+          <h1 className="ie-page-title">
             Prepare the GSTR-2B purchase register for Tally
           </h1>
           <div className="text-sm text-slate-600 space-y-1">
@@ -2589,7 +2589,7 @@ const CompanyProcessor = () => {
             <p>GSTIN: {company.gstin || "—"}</p>
             <p>State: {company.state}</p>
             {loadingGST ? (
-              <p className="text-xs text-amber-500 mt-1 flex items-center gap-2">
+              <p className="text-xs text-slate-500 mt-1 flex items-center gap-2">
                 <FiRefreshCw className="animate-spin" /> Loading GST state mapping...
               </p>
             ) : null}
@@ -2614,12 +2614,12 @@ const CompanyProcessor = () => {
         ) : null}
 
         <motion.section
-          className="rounded-3xl border border-dashed border-slate-200 bg-white/90 p-6 shadow-lg backdrop-blur space-y-3"
+          className="rounded-2xl border border-dashed border-slate-200 bg-white/90 p-6 shadow-lg backdrop-blur space-y-3"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
           <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-            <FiUploadCloud className="text-amber-500" />
+            <FiUploadCloud className="text-slate-500" />
             Step 1 – Upload GSTR-2B Excel
           </h2>
           <p className="text-sm text-slate-600">
@@ -2643,7 +2643,7 @@ const CompanyProcessor = () => {
               <FiFilePlus />
               {uploading ? "Uploading..." : fileMeta.name || "Click to choose file"}
             </span>
-            <span className="text-xs text-amber-500 mt-1">
+            <span className="text-xs text-slate-500 mt-1">
               {fileMeta.name ? "Replace file" : "Max 10 MB"}
             </span>
           </label>
@@ -2651,7 +2651,7 @@ const CompanyProcessor = () => {
 
         {sheetRows.length ? (
           <motion.section
-            className="rounded-3xl ie-card p-6 shadow-lg backdrop-blur flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
+            className="rounded-2xl ie-card p-6 shadow-lg backdrop-blur flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
           >
@@ -2669,7 +2669,7 @@ const CompanyProcessor = () => {
             </div>
             <button
               onClick={handleGenerate}
-              className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-5 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700"
+              className="ie-btn-primary"
             >
               <FiPlayCircle />
               Generate working sheet
@@ -2679,7 +2679,7 @@ const CompanyProcessor = () => {
 
         {generatedRows.length ? (
           <motion.section
-            className="rounded-3xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
+            className="rounded-2xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
           >
@@ -2720,7 +2720,7 @@ const CompanyProcessor = () => {
               </button>
               <button
                 onClick={handleDownloadGstr2BExcel}
-                className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-slate-800"
+                className="ie-btn-secondary"
               >
                 <FiDownload />
                 Download GSTR-2B Excel
@@ -2729,7 +2729,7 @@ const CompanyProcessor = () => {
               onClick={handleDownloadProcessedExcel}
               disabled={!downloadsUnlocked}
                 title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
-              className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="ie-btn-secondary"
             >
               <FiDownload />
               Tally purchase register
@@ -2738,7 +2738,7 @@ const CompanyProcessor = () => {
                 onClick={handleDownloadMismatchedExcel}
                 disabled={!downloadsUnlocked}
                 title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
-                className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="ie-btn-secondary"
               >
                 <FiDownload />
                 Mismatched Excel
@@ -2747,7 +2747,7 @@ const CompanyProcessor = () => {
                 onClick={handleDownloadReverseChargeExcel}
                 disabled={!downloadsUnlocked}
                 title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
-                className="inline-flex items-center gap-2 rounded-full bg-purple-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="ie-btn-secondary"
               >
                 <FiDownload />
                 Reverse Charge Excel
@@ -2756,7 +2756,7 @@ const CompanyProcessor = () => {
                 onClick={handleDownloadDisallowExcel}
                 disabled={!downloadsUnlocked}
                 title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
-                className="inline-flex items-center gap-2 rounded-full bg-red-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="ie-btn-secondary"
               >
                 <FiDownload />
                 Disallow Excel
@@ -2766,7 +2766,7 @@ const CompanyProcessor = () => {
                 onClick={handleDownloadCombinedExcel}
                 disabled={!downloadsUnlocked}
                 title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
-                className="inline-flex items-center gap-2 rounded-full bg-indigo-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="ie-btn-primary"
               >
                 <FiDownload />
                 Combined Excel (All Sheets)
@@ -2775,7 +2775,7 @@ const CompanyProcessor = () => {
                 onClick={handleDownloadActionJson}
                 disabled={!downloadsUnlocked}
                 title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
-                className="inline-flex items-center gap-2 rounded-full bg-slate-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="ie-btn-secondary"
               >
                 <FiDownload />
                 Action JSON
@@ -2829,7 +2829,7 @@ const CompanyProcessor = () => {
         {/* Carry-Forward Panel */}
         {carryForwardPanel.open && processedDoc ? (
           <motion.section
-            className="rounded-3xl border border-blue-100 bg-white/95 p-6 shadow-lg backdrop-blur space-y-4"
+            className="rounded-2xl border border-blue-100 bg-white/95 p-6 shadow-lg backdrop-blur space-y-4"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
           >
@@ -2932,7 +2932,7 @@ const CompanyProcessor = () => {
                   <button
                     onClick={handleApplyCarryForward}
                     disabled={carryForwardPanel.applying || carryForwardPanel.selectedRows.size === 0}
-                    className="inline-flex items-center gap-2 rounded-full bg-blue-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="ie-btn-primary"
                   >
                     {carryForwardPanel.applying ? (
                       <>
@@ -2954,7 +2954,7 @@ const CompanyProcessor = () => {
 
         {(hasProcessedRows || hasReverseChargeRows || hasMismatchedRows || hasDisallowRows) ? (
           <motion.section
-            className="rounded-3xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
+            className="rounded-2xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
           >
@@ -3019,7 +3019,7 @@ const CompanyProcessor = () => {
                         type="button"
                         onClick={handleSaveMissingSuppliers}
                         disabled={readOnly}
-                        className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 text-white text-xs font-semibold shadow hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="ie-btn-primary ie-btn-sm"
                       >
                         <FiSave />
                         Save to Party Master
@@ -3027,7 +3027,7 @@ const CompanyProcessor = () => {
                       <button
                         type="button"
                         onClick={handleDownloadMissingSuppliers}
-                        className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-white text-xs font-semibold shadow hover:bg-slate-800"
+                        className="ie-btn-secondary ie-btn-sm"
                       >
                         <FiDownload />
                         Download Excel
@@ -3092,7 +3092,7 @@ const CompanyProcessor = () => {
                   type="button"
                   data-create
                   onClick={openAddLedgerModal}
-                  className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700"
+                  className="ie-btn-secondary"
                 >
                   <FiPlus />
                   New ledger name
@@ -3102,7 +3102,7 @@ const CompanyProcessor = () => {
                   data-save
                   onClick={handleSaveLedgerNames}
                   disabled={!activeHasRows || !activeDirtyCount || activeSaving}
-                  className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="ie-btn-primary"
                 >
                   {activeSaving ? (
                     <>
@@ -3230,7 +3230,7 @@ const CompanyProcessor = () => {
                           return (
                             <td
                               key={cellKey}
-                              className={`px-2 py-2 align-top text-[11px] ${
+                              className={`px-2 py-2 align-top text-xs ${
                                 column === 'Ledger Name' ? 'pr-4 border-r-2 border-slate-200' : ''
                               }`}
                             >
@@ -3275,7 +3275,7 @@ const CompanyProcessor = () => {
                                           <input
                                             id={checkboxId}
                                             type="checkbox"
-                                            className="h-4 w-4 rounded border-amber-300 text-amber-500 focus:ring-amber-400"
+                                            className="h-4 w-4 rounded border-amber-300 text-slate-500 focus:ring-amber-400"
                                             checked={Boolean(propagationState)}
                                             onChange={(event) =>
                                               handleLedgerPropagationToggle({
@@ -3292,7 +3292,7 @@ const CompanyProcessor = () => {
                                           />
                                           <label
                                             htmlFor={checkboxId}
-                                            className="text-[10px] text-slate-500 whitespace-nowrap cursor-pointer select-none"
+                                            className="text-xs text-slate-500 whitespace-nowrap cursor-pointer select-none"
                                           >
                                             Apply below
                                           </label>
@@ -3320,14 +3320,14 @@ const CompanyProcessor = () => {
                                               event.target.value
                                             )
                                           }
-                                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
                                         >
                                           <option value="">Credit?</option>
                                           <option value="Yes">Yes</option>
                                           <option value="No">No</option>
                                         </select>
                                       ) : (
-                                        <div className="px-2 py-1 text-[11px]">
+                                        <div className="px-2 py-1 text-xs">
                                           {renderAcceptCreditBadge(
                                             Object.prototype.hasOwnProperty.call(
                                               acceptCreditDrafts,
@@ -3360,7 +3360,7 @@ const CompanyProcessor = () => {
                                             event.target.value
                                           )
                                         }
-                                        className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                        className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
                                       >
                                         <option value="">Action</option>
                                         {ACTION_OPTIONS.map((option) => (
@@ -3392,7 +3392,7 @@ const CompanyProcessor = () => {
                                             <input
                                               id={checkboxId}
                                               type="checkbox"
-                                              className="h-4 w-4 rounded border-amber-300 text-amber-500 focus:ring-amber-400"
+                                              className="h-4 w-4 rounded border-amber-300 text-slate-500 focus:ring-amber-400"
                                               checked={Boolean(actionState)}
                                               onChange={(event) =>
                                                 handleActionPropagationToggle({
@@ -3407,7 +3407,7 @@ const CompanyProcessor = () => {
                                             />
                                             <label
                                               htmlFor={checkboxId}
-                                              className="text-[10px] text-slate-500 whitespace-nowrap cursor-pointer select-none"
+                                              className="text-xs text-slate-500 whitespace-nowrap cursor-pointer select-none"
                                             >
                                               Apply below
                                             </label>
@@ -3450,7 +3450,7 @@ const CompanyProcessor = () => {
                                               )
                                             }
                                             placeholder="Reason..."
-                                            className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                            className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
                                           />
                                         );
                                       })()}
@@ -3478,7 +3478,7 @@ const CompanyProcessor = () => {
                                           )
                                         }
                                         placeholder="Narration..."
-                                        className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                        className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
                                       />
                                     </div>
                                   )}
@@ -3566,7 +3566,7 @@ const CompanyProcessor = () => {
                   tallyModal.loading ||
                   !tallyModal.selectedId
                 }
-                className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700 disabled:opacity-60"
+                className="ie-btn-primary"
               >
                 {tallyModal.submitting ? (
                   <>
@@ -3620,7 +3620,7 @@ const CompanyProcessor = () => {
                 <button
                   type="submit"
                   disabled={addLedgerModal.submitting}
-                  className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700 disabled:opacity-60"
+                  className="ie-btn-primary"
                 >
                   {addLedgerModal.submitting ? "Adding..." : "Add ledger"}
                 </button>
@@ -3691,7 +3691,7 @@ const CompanyProcessor = () => {
                   purchaseRegModal.submitting ||
                   !purchaseRegModal.file
                 }
-                className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700 disabled:opacity-60"
+                className="ie-btn-primary"
               >
                 {purchaseRegModal.submitting ? (
                   <>

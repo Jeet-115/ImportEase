@@ -616,7 +616,7 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
       : "bg-rose-50 text-rose-700 border-rose-200";
     return (
       <span
-        className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${badgeClasses}`}
+        className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${badgeClasses}`}
       >
         {value}
       </span>
@@ -1706,14 +1706,14 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
         />
 
         <motion.header
-          className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
+          className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
           <p className="ie-eyebrow">
             ImportEase – client history
           </p>
-          <h1 className="text-3xl font-bold text-slate-900">
+          <h1 className="ie-page-title">
             {company?.companyName || "Company"}
           </h1>
           <div className="text-sm text-slate-600 space-y-1">
@@ -1738,12 +1738,12 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
         <PlanRestrictionBanner />
 
         <motion.section
-          className="rounded-3xl ie-card p-4 sm:p-6 shadow-lg backdrop-blur space-y-4"
+          className="rounded-2xl ie-card p-4 sm:p-6 shadow-lg backdrop-blur space-y-4"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
           <h2 className="text-xl font-semibold text-slate-900 flex items-center gap-2">
-            <FiFileText className="text-amber-500" />
+            <FiFileText className="text-slate-500" />
             GSTR-2A Imports
           </h2>
           <div className="overflow-x-auto">
@@ -1899,7 +1899,7 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
 
       {ledgerModal.open && !readOnly ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div ref={ledgerModalDialogRef} role="dialog" aria-modal="true" className="w-[98vw] max-w-[98vw] rounded-3xl bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-auto">
+          <div ref={ledgerModalDialogRef} role="dialog" aria-modal="true" className="w-[98vw] max-w-[98vw] rounded-2xl bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-auto">
             <header className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h3 className="text-2xl font-semibold text-slate-900">
@@ -2020,7 +2020,7 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
                       <button
                         onClick={handleApplyCarryForward}
                         disabled={carryForwardPanel.applying || carryForwardPanel.selectedRows.size === 0}
-                        className="inline-flex items-center gap-2 rounded-full bg-blue-500 px-3 py-1.5 text-white text-xs font-semibold shadow hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="ie-btn-primary ie-btn-sm"
                       >
                         {carryForwardPanel.applying ? (
                           <>
@@ -2077,7 +2077,7 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
                 type="button"
                 data-create
                   onClick={openAddLedgerModal}
-                className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700"
+                className="ie-btn-primary"
               >
                 <FiPlus />
                 New ledger name
@@ -2091,7 +2091,7 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
                   !modalDirtyCount ||
                   modalSavingLedgerChanges
                 }
-                className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="ie-btn-primary"
               >
                 {modalSavingLedgerChanges ? (
                   <>
@@ -2295,7 +2295,7 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
                                             <input
                                               id={checkboxId}
                                               type="checkbox"
-                                              className="h-4 w-4 rounded border-amber-300 text-amber-500 focus:ring-amber-400"
+                                              className="h-4 w-4 rounded border-amber-300 text-slate-500 focus:ring-amber-400"
                                               checked={Boolean(
                                                 ledgerPropagationState
                                               )}
@@ -2403,7 +2403,7 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
                                             />
                                             <label
                                               htmlFor={checkboxId}
-                                              className="text-[10px] text-slate-500 whitespace-nowrap cursor-pointer select-none"
+                                              className="text-xs text-slate-500 whitespace-nowrap cursor-pointer select-none"
                                             >
                                               Apply below
                                             </label>
@@ -2524,7 +2524,7 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
                                               <input
                                                 id={checkboxId}
                                                 type="checkbox"
-                                                className="h-4 w-4 rounded border-amber-300 text-amber-500 focus:ring-amber-400"
+                                                className="h-4 w-4 rounded border-amber-300 text-slate-500 focus:ring-amber-400"
                                                 checked={Boolean(
                                                   actionPropagationState
                                                 )}
@@ -2675,7 +2675,7 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
                                               />
                                               <label
                                                 htmlFor={checkboxId}
-                                                className="text-[10px] text-slate-500 whitespace-nowrap cursor-pointer select-none"
+                                                className="text-xs text-slate-500 whitespace-nowrap cursor-pointer select-none"
                                               >
                                                 Apply below
                                               </label>
@@ -2771,7 +2771,7 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
                 <button
                   type="button"
                   onClick={saveManualRows}
-                  className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-3 py-1.5 text-white text-xs font-semibold shadow hover:bg-teal-700 disabled:opacity-60"
+                  className="ie-btn-primary ie-btn-sm"
                   disabled={savingManualRows}
                 >
                   {savingManualRows ? (
@@ -3067,7 +3067,7 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
                 <button
                   type="submit"
                   disabled={addLedgerModal.submitting}
-                  className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700 disabled:opacity-60"
+                  className="ie-btn-primary"
                 >
                   {addLedgerModal.submitting ? "Adding..." : "Add ledger"}
                 </button>

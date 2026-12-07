@@ -349,14 +349,14 @@ const PartyMasterManager = () => {
           <BackButton label="Back to home" fallback="/" />
 
           <motion.header
-            className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
+            className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
           >
             <p className="ie-eyebrow">
               Party Masters
             </p>
-            <h1 className="text-3xl font-bold text-slate-900">
+            <h1 className="ie-page-title">
               Select a company
             </h1>
             <p className="text-base text-slate-600">
@@ -409,7 +409,7 @@ const PartyMasterManager = () => {
                 >
                   <div className="flex items-center gap-3 text-teal-600">
                     <FiFileText />
-                    <span className="text-sm font-semibold uppercase tracking-wide text-amber-500">
+                    <span className="text-sm font-semibold uppercase tracking-wide text-slate-500">
                       {company.companyName}
                     </span>
                   </div>
@@ -444,14 +444,14 @@ const PartyMasterManager = () => {
         />
 
         <motion.header
-          className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
+          className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
           <p className="ie-eyebrow">
             Party Masters
           </p>
-          <h1 className="text-3xl font-bold text-slate-900">
+          <h1 className="ie-page-title">
             {selectedCompany?.companyName || "Manage Parties"}
           </h1>
           <p className="text-sm text-slate-600">
@@ -475,7 +475,7 @@ const PartyMasterManager = () => {
         ) : null}
 
         <motion.section
-          className="rounded-3xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
+          className="rounded-2xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
@@ -518,7 +518,7 @@ const PartyMasterManager = () => {
         </motion.section>
 
         <motion.section
-          className="rounded-3xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
+          className="rounded-2xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
@@ -591,7 +591,7 @@ const PartyMasterManager = () => {
         </motion.section>
 
         <motion.section
-          className="rounded-3xl ie-card p-0 shadow-lg backdrop-blur"
+          className="rounded-2xl ie-card p-0 shadow-lg backdrop-blur"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >

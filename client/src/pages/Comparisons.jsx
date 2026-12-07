@@ -297,14 +297,14 @@ const Comparisons = () => {
         {step === "selectCompany" && (
           <>
             <motion.header
-              className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
+              className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
             >
               <p className="ie-eyebrow">
                 Step 1
               </p>
-              <h1 className="text-3xl font-bold text-slate-900">
+              <h1 className="ie-page-title">
                 Step 1: Choose the company
               </h1>
               <p className="text-base text-slate-600">
@@ -334,7 +334,7 @@ const Comparisons = () => {
                 >
                   <div className="flex items-center gap-3 text-teal-600">
                     <FiBriefcase />
-                    <span className="text-sm font-semibold uppercase tracking-wide text-amber-500">
+                    <span className="text-sm font-semibold uppercase tracking-wide text-slate-500">
                       Company Name
                     </span>
                   </div>
@@ -363,7 +363,7 @@ const Comparisons = () => {
         {step === "selectType" && (
           <>
             <motion.header
-              className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
+              className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
             >
@@ -372,7 +372,7 @@ const Comparisons = () => {
                   <p className="ie-eyebrow">
                     Step 2
                   </p>
-                  <h1 className="text-3xl font-bold text-slate-900">
+                  <h1 className="ie-page-title">
                     Step 2: Choose comparison type
                   </h1>
                   <p className="text-base text-slate-600 mt-2">
@@ -437,7 +437,7 @@ const Comparisons = () => {
         {step === "flowA" && (
           <>
             <motion.header
-              className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
+              className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
             >
@@ -446,7 +446,7 @@ const Comparisons = () => {
                   <p className="ie-eyebrow">
                     GSTR-2B ↔ GSTR-2A Comparison
                   </p>
-                  <h1 className="text-3xl font-bold text-slate-900">
+                  <h1 className="ie-page-title">
                     Select files to compare
                   </h1>
                   <p className="text-base text-slate-600 mt-2">
@@ -544,7 +544,7 @@ const Comparisons = () => {
         {step === "flowB" && (
           <>
             <motion.header
-              className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
+              className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
             >
@@ -553,7 +553,7 @@ const Comparisons = () => {
                   <p className="ie-eyebrow">
                     GSTR-2B ↔ Purchase Register Comparison
                   </p>
-                  <h1 className="text-3xl font-bold text-slate-900">
+                  <h1 className="ie-page-title">
                     Select files to compare
                   </h1>
                   <p className="text-base text-slate-600 mt-2">

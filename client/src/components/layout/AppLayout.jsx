@@ -86,7 +86,7 @@ const AppLayout = () => {
               <p className="truncate text-sm font-bold tracking-tight text-white">
                 ImportEase
               </p>
-              <p className="truncate text-[10px] font-medium text-teal-300/90">
+              <p className="truncate text-xs font-medium text-teal-300/90">
                 {companyId
                   ? activeClient || "Client workspace active"
                   : "Select a client to begin"}
@@ -101,11 +101,11 @@ const AppLayout = () => {
                 {user?.email}
               </p>
               {isPlanRestricted && !user?.isMaster ? (
-                <p className="truncate text-[10px] text-amber-300/90">
+                <p className="truncate text-xs text-amber-300/90">
                   {getPlanRestrictionMessage(user?.planStatus)}
                 </p>
               ) : (
-                <p className="text-[10px] text-slate-500">Signed in</p>
+                <p className="text-xs text-slate-500">Signed in</p>
               )}
             </div>
             <button

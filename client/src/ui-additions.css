@@ -48,3 +48,55 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* One button system: primary (main action), secondary (other actions), danger (destructive). */
+.ie-btn-secondary,
+.ie-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.625rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.ie-btn-secondary {
+  border: 1px solid rgb(153 246 228);
+  background: #fff;
+  color: var(--color-ie-primary-dark);
+}
+
+.ie-btn-secondary:hover:not(:disabled) {
+  background: rgb(240 253 250);
+  border-color: var(--color-ie-primary);
+}
+
+.ie-btn-danger {
+  border: none;
+  background: rgb(225 29 72);
+  color: #fff;
+}
+
+.ie-btn-danger:hover:not(:disabled) {
+  background: rgb(190 18 60);
+}
+
+.ie-btn-secondary:disabled,
+.ie-btn-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ie-btn-sm {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+/* Compact page heroes: more of the screen for data. */
+.ie-hero {
+  padding: 1.125rem 1.5rem;
+}
