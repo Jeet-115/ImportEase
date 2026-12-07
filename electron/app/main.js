@@ -443,9 +443,6 @@ const loadRenderer = async (windowInstance) => {
   }
 };
 
-// Windows groups the taskbar button and picks its icon by this id; same as build.appId.
-app.setAppUserModelId("com.jeet115.importease");
-
 const createMainWindow = async () => {
   const preloadPath = app.isPackaged
     ? path.join(__dirname, "preload.js")
