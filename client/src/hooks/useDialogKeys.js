@@ -21,6 +21,9 @@ export const useDialogKeys = (open, onClose, dialogRef) => {
     });
 
     const onKeyDown = (event) => {
+      // Only the top-most dialog answers, so Esc closes one layer at a time.
+      const open = document.querySelectorAll('[aria-modal="true"]');
+      if (event.defaultPrevented || open[open.length - 1] !== dialogRef.current) return;
       if (event.key === "Escape") {
         event.preventDefault();
         onCloseRef.current?.();

@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FiDownload,
   FiEye,
@@ -18,6 +18,7 @@ import * as XLSX from "xlsx-js-style";
 import BackButton from "../components/BackButton";
 import ExcelPreviewModal from "../components/ExcelPreviewModal.jsx";
 import LedgerNameDropdown from "../components/LedgerNameDropdown";
+import { useDialogKeys } from "../hooks/useDialogKeys";
 import ConfirmDialog from "../components/ConfirmDialog";
 import PlanRestrictionBanner from "../components/PlanRestrictionBanner.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -1175,6 +1176,11 @@ const B2BCompanyHistory = () => {
     }
   };
 
+  // Inline dialogs: Esc closes, focus moves in and returns.
+  const ledgerModalDialogRef = useRef(null);
+  useDialogKeys(ledgerModal.open, () => closeLedgerModal(), ledgerModalDialogRef);
+  const addLedgerModalDialogRef = useRef(null);
+  useDialogKeys(addLedgerModal.open, () => closeAddLedgerModal(), addLedgerModalDialogRef);
   const openAddLedgerModal = () => {
     if (readOnly) {
       setStatus({ type: "error", message: readOnlyMessage });
@@ -1492,7 +1498,7 @@ const B2BCompanyHistory = () => {
 
       {ledgerModal.open && !readOnly ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-[98vw] max-w-[98vw] rounded-3xl bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-hidden">
+          <div ref={ledgerModalDialogRef} role="dialog" aria-modal="true" className="w-[98vw] max-w-[98vw] rounded-3xl bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-hidden">
             <header className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h3 className="text-2xl font-semibold text-slate-900">
@@ -1512,11 +1518,13 @@ const B2BCompanyHistory = () => {
               </button>
             </header>
             {/* Tabs */}
-            <div className="flex flex-wrap gap-2 border-b border-slate-200">
+            <div role="tablist" aria-label="Sheets" className="flex flex-wrap gap-2 border-b border-slate-200">
               {ledgerModalTabConfigs.map(({ key, label, enabled, activeClass }) => (
                 <button
                   key={key}
                   type="button"
+                  role="tab"
+                  aria-selected={ledgerModal.activeTab === key}
                   onClick={() =>
                     enabled &&
                     setLedgerModal((prev) => ({ ...prev, activeTab: key }))
@@ -1544,7 +1552,8 @@ const B2BCompanyHistory = () => {
               </button>
               <button
                 type="button"
-                onClick={openAddLedgerModal}
+                data-create
+                  onClick={openAddLedgerModal}
                 className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700"
               >
                 <FiPlus />
@@ -1552,7 +1561,8 @@ const B2BCompanyHistory = () => {
               </button>
               <button
                 type="button"
-                onClick={handleLedgerModalSave}
+                data-save
+                  onClick={handleLedgerModalSave}
                 disabled={
                   !hasLedgerModalRows ||
                   !modalDirtyCount ||
@@ -2164,7 +2174,7 @@ const B2BCompanyHistory = () => {
 
       {addLedgerModal.open ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
+          <div ref={addLedgerModalDialogRef} role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
             <div>
               <h3 className="text-lg font-semibold text-slate-900">
                 Add ledger name

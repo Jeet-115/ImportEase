@@ -41,6 +41,7 @@ import {
 } from "../utils/actionJsonBuilder";
 import BackButton from "../components/BackButton";
 import LedgerNameDropdown from "../components/LedgerNameDropdown";
+import { useDialogKeys } from "../hooks/useDialogKeys";
 import { useUnsavedGuard } from "../hooks/useGlobalKeys.js";
 import useLedgerNameEditing from "../hooks/useLedgerNameEditing";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -1903,6 +1904,9 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
     );
   }, [processedRows, partyMasters, hasProcessedRows, partyMastersLoading]);
 
+  // Inline dialogs: Esc closes, focus moves in and returns.
+  const addLedgerModalDialogRef = useRef(null);
+  useDialogKeys(addLedgerModal.open, () => closeAddLedgerModal(), addLedgerModalDialogRef);
   const openAddLedgerModal = () =>
     setAddLedgerModal({ open: true, value: "", submitting: false });
 
@@ -2912,6 +2916,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                 Disallow Excel
               </button>
               <button
+                data-export
                 onClick={handleDownloadCombinedExcel}
                 disabled={!downloadsUnlocked}
                 title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
@@ -3045,7 +3050,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
               </div>
             ) : null}
             {/* Tabs */}
-            <div className="flex flex-wrap gap-2 border-b border-slate-200">
+            <div role="tablist" aria-label="Sheets" className="flex flex-wrap gap-2 border-b border-slate-200">
               {tabOrder.map((key) => {
                 const config = tabConfigs[key];
                 if (!config) return null;
@@ -3057,6 +3062,8 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                   <button
                     key={key}
                     type="button"
+                    role="tab"
+                    aria-selected={isActive}
                     onClick={() => setActiveTab(key)}
                     className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${
                       isActive
@@ -3095,6 +3102,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                 </button>
                 <button
                   type="button"
+                  data-create
                   onClick={openAddLedgerModal}
                   className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700"
                 >
@@ -3103,6 +3111,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                 </button>
                 <button
                   type="button"
+                  data-save
                   onClick={handleSaveLedgerNames}
                   disabled={!activeHasRows || !activeDirtyCount || activeSaving}
                   className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -3832,7 +3841,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
       </section>
       {addLedgerModal.open ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-[98vw] max-w-[98vw] p-6 bg-white rounded-2xl shadow-2xl space-y-4 max-h-[90vh] overflow-hidden">
+          <div ref={addLedgerModalDialogRef} role="dialog" aria-modal="true" className="w-[98vw] max-w-[98vw] p-6 bg-white rounded-2xl shadow-2xl space-y-4 max-h-[90vh] overflow-hidden">
             <div>
               <h3 className="text-2xl font-semibold text-slate-900">
                 Add ledger name
