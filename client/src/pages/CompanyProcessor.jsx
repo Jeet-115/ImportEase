@@ -1560,6 +1560,10 @@ const CompanyProcessor = () => {
       setPartyMasters(data || []);
     } catch (error) {
       console.error("Failed to load party masters:", error);
+      setStatus({
+        type: "error",
+        message: "Could not load party masters, so the missing-supplier list may be wrong. Reopen the page to retry.",
+      });
     } finally {
       setPartyMastersLoading(false);
     }

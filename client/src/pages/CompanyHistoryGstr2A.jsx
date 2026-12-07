@@ -306,14 +306,26 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
         });
         setGstStateMap(map);
       })
-      .catch((err) => console.error("Failed to load GST state map:", err));
+      .catch((err) => {
+        console.error("Failed to load GST state map:", err);
+        setStatus({
+          type: "error",
+          message: "Could not load the GST state list. State names may be missing; reopen the page to retry.",
+        });
+      });
   }, []);
 
   useEffect(() => {
     if (!companyId) return;
     fetchPartyMasters(companyId)
       .then(({ data }) => setPartyMasters(data || []))
-      .catch((err) => console.error("Failed to load party masters:", err));
+      .catch((err) => {
+        console.error("Failed to load party masters:", err);
+        setStatus({
+          type: "error",
+          message: "Could not load party masters. Supplier details may be missing; reopen the page to retry.",
+        });
+      });
   }, [companyId]);
 
   useEffect(() => {
