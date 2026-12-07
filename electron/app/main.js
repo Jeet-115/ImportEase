@@ -33,8 +33,8 @@ const migrateOldStorageIfNeeded = async () => {
 
     if (fs.existsSync(oldPath) && !fs.existsSync(newPath)) {
       console.log("[migration] Migrating old storage to userData");
-      await fs.mkdir(path.dirname(newPath), { recursive: true });
-      await fs.cp(oldPath, newPath, {
+      await fs.promises.mkdir(path.dirname(newPath), { recursive: true });
+      await fs.promises.cp(oldPath, newPath, {
         recursive: true,
         force: false,
         errorOnExist: false,
