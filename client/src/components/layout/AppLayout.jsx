@@ -1,6 +1,7 @@
 import { MotionConfig, motion } from "framer-motion";
 import { FiBook, FiHome, FiLogOut } from "react-icons/fi";
 import { useEffect, useState } from "react";
+import { Toaster } from "react-hot-toast";
 import { NavLink, Outlet, useLocation, useMatch } from "react-router-dom";
 import GoToPalette from "../GoToPalette.jsx";
 import ShortcutHelp from "../ShortcutHelp.jsx";
@@ -214,6 +215,16 @@ const AppLayout = () => {
         />
       ) : null}
       <ShortcutHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
+      {/* Inline status boxes already announce to screen readers; toasts stay silent. */}
+      <Toaster
+        position="bottom-right"
+        containerStyle={{ bottom: 48 }}
+        toastOptions={{
+          duration: 5000,
+          style: { fontSize: "0.875rem" },
+          ariaProps: { role: "status", "aria-live": "off" },
+        }}
+      />
     </div>
     </MotionConfig>
   );

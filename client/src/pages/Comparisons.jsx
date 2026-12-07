@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useStatusToast } from "../hooks/useStatusToast.js";
 import { useEffect, useState } from "react";
 import { FiBriefcase, FiFileText, FiDownload, FiArrowRight, FiX } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
@@ -27,6 +28,7 @@ const Comparisons = () => {
   const [loading, setLoading] = useState(!routeCompanyId);
   const [error, setError] = useState("");
   const [status, setStatus] = useState({ type: "", message: "" });
+  useStatusToast(status);
 
   // Flow A (GSTR-2B ↔ GSTR-2A)
   const [gstr2bImports, setGstr2bImports] = useState([]);
@@ -461,7 +463,7 @@ const Comparisons = () => {
             </motion.header>
 
             {status.message && (
-              <div
+              <div role={status.type === "error" ? "alert" : "status"}
                 className={`rounded-lg p-4 ${
                   status.type === "error"
                     ? "bg-red-50 text-red-800 border border-red-200"
@@ -568,7 +570,7 @@ const Comparisons = () => {
             </motion.header>
 
             {status.message && (
-              <div
+              <div role={status.type === "error" ? "alert" : "status"}
                 className={`rounded-lg p-4 ${
                   status.type === "error"
                     ? "bg-red-50 text-red-800 border border-red-200"

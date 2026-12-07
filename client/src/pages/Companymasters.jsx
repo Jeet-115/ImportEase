@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useStatusToast } from "../hooks/useStatusToast.js";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { FiRefreshCcw, FiSave, FiTrash2 } from "react-icons/fi";
@@ -39,6 +40,7 @@ const Companymasters = () => {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState({ type: "", message: "" });
+  useStatusToast(status);
 
   const formTitle = useMemo(
     () => (selectedId ? "Update Company Master" : "Create Company Master"),
@@ -206,7 +208,7 @@ const Companymasters = () => {
         <PlanRestrictionBanner />
 
         {status.message ? (
-          <div
+          <div role={status.type === "error" ? "alert" : "status"}
             className={
               status.type === "success" ? "ie-alert-success" : "ie-alert-error"
             }

@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useStatusToast } from "../hooks/useStatusToast.js";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -56,6 +57,7 @@ const SalesDataProcessor = () => {
   const [processedCount, setProcessedCount] = useState(0);
   const [downloadsUnlocked, setDownloadsUnlocked] = useState(false);
   const [status, setStatus] = useState({ type: "", message: "" });
+  useStatusToast(status);
 
   useEffect(() => {
     if (!status.message) return;
@@ -246,7 +248,7 @@ const SalesDataProcessor = () => {
       <PlanRestrictionBanner />
 
       {status.message ? (
-        <div
+        <div role={status.type === "error" ? "alert" : "status"}
           className={
             status.type === "error" ? "ie-alert-error" : "ie-alert-success"
           }

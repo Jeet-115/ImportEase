@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useStatusToast } from "../hooks/useStatusToast.js";
 import { useEffect, useState } from "react";
 import {
   FiEdit2,
@@ -45,6 +46,7 @@ const PartyMasterManager = () => {
   const [loading, setLoading] = useState(!routeCompanyId);
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState({ type: "", message: "" });
+  useStatusToast(status);
   const [uploading, setUploading] = useState(false);
   const [newParty, setNewParty] = useState({ partyName: "", gstin: "" });
   const [editingId, setEditingId] = useState(null);
@@ -366,7 +368,7 @@ const PartyMasterManager = () => {
           <PlanRestrictionBanner />
 
           {status.message ? (
-            <div
+            <div role={status.type === "error" ? "alert" : "status"}
               className={`rounded-2xl border px-4 py-3 text-sm shadow ${
                 status.type === "error"
                   ? "border-rose-200 bg-rose-50 text-rose-700"
@@ -461,7 +463,7 @@ const PartyMasterManager = () => {
         <PlanRestrictionBanner />
 
         {status.message ? (
-          <div
+          <div role={status.type === "error" ? "alert" : "status"}
             className={`rounded-2xl border px-4 py-3 text-sm shadow ${
               status.type === "error"
                 ? "border-rose-200 bg-rose-50 text-rose-700"

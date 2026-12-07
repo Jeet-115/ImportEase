@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useStatusToast } from "../hooks/useStatusToast.js";
 import { useCallback, useEffect, useState } from "react";
 import {
   FiDownload,
@@ -55,6 +56,7 @@ const SalesDataHistory = () => {
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState("");
   const [status, setStatus] = useState({ type: "", message: "" });
+  useStatusToast(status);
   const [preview, setPreview] = useState({
     open: false,
     title: "",
@@ -230,7 +232,7 @@ const SalesDataHistory = () => {
       <section className="space-y-5">
         {pageError ? <div className="ie-alert-error">{pageError}</div> : null}
         {status.message ? (
-          <div
+          <div role={status.type === "error" ? "alert" : "status"}
             className={
               status.type === "error" ? "ie-alert-error" : "ie-alert-success"
             }

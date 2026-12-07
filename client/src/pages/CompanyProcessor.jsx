@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useStatusToast } from "../hooks/useStatusToast.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCompanyFromRoute } from "../hooks/useCompanyFromRoute.js";
@@ -300,6 +301,7 @@ const CompanyProcessor = () => {
   const [generatedRows, setGeneratedRows] = useState([]);
   const [fileMeta, setFileMeta] = useState({ name: "" });
   const [status, setStatus] = useState({ type: "", message: "" });
+  useStatusToast(status);
   const [gstStateMap, setGstStateMap] = useState({});
   const [loadingGST, setLoadingGST] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -2599,7 +2601,7 @@ const CompanyProcessor = () => {
         </motion.header>
 
         {status.message ? (
-          <div
+          <div role={status.type === "error" ? "alert" : "status"}
             className={`rounded-2xl border px-4 py-3 text-sm shadow ${
               status.type === "error"
                 ? "border-rose-200 bg-rose-50 text-rose-700"

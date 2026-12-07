@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useStatusToast } from "../hooks/useStatusToast.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FiDownload,
@@ -171,6 +172,7 @@ const CompanyHistoryGstr2A = () => {
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState("");
   const [status, setStatus] = useState({ type: "", message: "" });
+  useStatusToast(status);
   const [preview, setPreview] = useState({
     open: false,
     title: "",
@@ -1687,7 +1689,7 @@ const [modalSupplierNameDrafts, setModalSupplierNameDrafts] = useState({});
         ) : null}
 
         {status.message ? (
-          <div
+          <div role={status.type === "error" ? "alert" : "status"}
             className={`rounded-2xl border px-4 py-3 text-sm shadow ${
               status.type === "error"
                 ? "border-rose-200 bg-rose-50 text-rose-700"
