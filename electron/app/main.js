@@ -527,6 +527,7 @@ const startBackend = async () => {
     backendProcess = spawn(process.execPath, [backendEntry], {
       env: {
         ...process.env,
+        ELECTRON_RUN_AS_NODE: "1",
         NODE_ENV: "development",
         PORT: BACKEND_PORT,
         TALLY_HELPER_DATA_DIR: DATA_DIR,
@@ -560,16 +561,27 @@ const stopBackend = () => {
   backendProcess = null;
 };
 
-const waitForBackend = async (attempts = 40, delayMs = 500) => {
+const waitForBackend = async (attempts = 120, delayMs = 500) => {
+  // Allow time for MongoDB cold connect on first launch (up to ~60s).
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
       const response = await fetch(BACKEND_HEALTHCHECK, { cache: "no-store" });
       if (response.ok) {
+        if (attempt > 0) {
+          console.log(
+            `[backend] Health check OK after ${attempt + 1} attempt(s)`,
+          );
+        }
         return true;
       }
     } catch (error) {
       if (attempt === attempts - 1) {
         throw error;
+      }
+      if (attempt === 0 || (attempt + 1) % 10 === 0) {
+        console.log(
+          `[backend] Waiting for health check… (${attempt + 1}/${attempts})`,
+        );
       }
     }
     await delay(delayMs);
