@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useStatusToast } from "../hooks/useStatusToast.js";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FiDownload,
   FiEye,
@@ -18,6 +19,7 @@ import * as XLSX from "xlsx-js-style";
 import BackButton from "../components/BackButton";
 import ExcelPreviewModal from "../components/ExcelPreviewModal.jsx";
 import LedgerNameDropdown from "../components/LedgerNameDropdown";
+import { useDialogKeys } from "../hooks/useDialogKeys";
 import ConfirmDialog from "../components/ConfirmDialog";
 import PlanRestrictionBanner from "../components/PlanRestrictionBanner.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -146,6 +148,7 @@ const B2BCompanyHistory = () => {
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState("");
   const [status, setStatus] = useState({ type: "", message: "" });
+  useStatusToast(status);
   const [preview, setPreview] = useState({
     open: false,
     title: "",
@@ -377,7 +380,7 @@ const B2BCompanyHistory = () => {
       : "bg-rose-50 text-rose-700 border-rose-200";
     return (
       <span
-        className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${badgeClasses}`}
+        className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${badgeClasses}`}
       >
         {value}
       </span>
@@ -1175,6 +1178,11 @@ const B2BCompanyHistory = () => {
     }
   };
 
+  // Inline dialogs: Esc closes, focus moves in and returns.
+  const ledgerModalDialogRef = useRef(null);
+  useDialogKeys(ledgerModal.open, () => closeLedgerModal(), ledgerModalDialogRef);
+  const addLedgerModalDialogRef = useRef(null);
+  useDialogKeys(addLedgerModal.open, () => closeAddLedgerModal(), addLedgerModalDialogRef);
   const openAddLedgerModal = () => {
     if (readOnly) {
       setStatus({ type: "error", message: readOnlyMessage });
@@ -1282,7 +1290,7 @@ const B2BCompanyHistory = () => {
         ) : null}
 
         {status.message ? (
-          <div
+          <div role={status.type === "error" ? "alert" : "status"}
             className={`rounded-2xl border px-4 py-3 text-sm shadow ${
               status.type === "error"
                 ? "border-rose-200 bg-rose-50 text-rose-700"
@@ -1299,14 +1307,14 @@ const B2BCompanyHistory = () => {
         />
 
         <motion.header
-          className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
+          className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
           <p className="ie-eyebrow">
             ImportEase – client history
           </p>
-          <h1 className="text-3xl font-bold text-slate-900">
+          <h1 className="ie-page-title">
             {company?.companyName || "Company"}
           </h1>
           <div className="text-sm text-slate-600 space-y-1">
@@ -1331,22 +1339,22 @@ const B2BCompanyHistory = () => {
         <PlanRestrictionBanner />
 
         <motion.section
-          className="rounded-3xl ie-card p-4 sm:p-6 shadow-lg backdrop-blur space-y-4"
+          className="rounded-2xl ie-card p-4 sm:p-6 shadow-lg backdrop-blur space-y-4"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
           <h2 className="text-xl font-semibold text-slate-900 flex items-center gap-2">
-            <FiFileText className="text-amber-500" />
+            <FiFileText className="text-slate-500" />
             GSTR-2B Imports
           </h2>
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm text-slate-600">
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wider text-slate-500">
-                  <th className="px-2 py-2">Imported At</th>
-                  <th className="px-2 py-2">Source File</th>
-                  <th className="px-2 py-2">Rows</th>
-                  <th className="px-2 py-2">Actions</th>
+                  <th scope="col" className="px-2 py-2">Imported At</th>
+                  <th scope="col" className="px-2 py-2">Source File</th>
+                  <th scope="col" className="px-2 py-2">Rows</th>
+                  <th scope="col" className="px-2 py-2">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -1492,7 +1500,7 @@ const B2BCompanyHistory = () => {
 
       {ledgerModal.open && !readOnly ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-[98vw] max-w-[98vw] rounded-3xl bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-hidden">
+          <div ref={ledgerModalDialogRef} role="dialog" aria-modal="true" className="w-[98vw] max-w-[98vw] rounded-2xl bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-hidden">
             <header className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h3 className="text-2xl font-semibold text-slate-900">
@@ -1512,11 +1520,13 @@ const B2BCompanyHistory = () => {
               </button>
             </header>
             {/* Tabs */}
-            <div className="flex flex-wrap gap-2 border-b border-slate-200">
+            <div role="tablist" aria-label="Sheets" className="flex flex-wrap gap-2 border-b border-slate-200">
               {ledgerModalTabConfigs.map(({ key, label, enabled, activeClass }) => (
                 <button
                   key={key}
                   type="button"
+                  role="tab"
+                  aria-selected={ledgerModal.activeTab === key}
                   onClick={() =>
                     enabled &&
                     setLedgerModal((prev) => ({ ...prev, activeTab: key }))
@@ -1544,21 +1554,23 @@ const B2BCompanyHistory = () => {
               </button>
               <button
                 type="button"
-                onClick={openAddLedgerModal}
-                className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700"
+                data-create
+                  onClick={openAddLedgerModal}
+                className="ie-btn-primary"
               >
                 <FiPlus />
                 New ledger name
               </button>
               <button
                 type="button"
-                onClick={handleLedgerModalSave}
+                data-save
+                  onClick={handleLedgerModalSave}
                 disabled={
                   !hasLedgerModalRows ||
                   !modalDirtyCount ||
                   modalSavingLedgerChanges
                 }
-                className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="ie-btn-primary"
               >
                 {modalSavingLedgerChanges ? (
                   <>
@@ -1588,7 +1600,7 @@ const B2BCompanyHistory = () => {
                           return null;
                         }
                         return (
-                          <th
+                          <th scope="col"
                             key={column}
                             className={`px-1 py-1.5 text-left text-xs font-medium border-b border-slate-200 ${
                               column === 'Ledger Name' ? 'pr-4 border-r-2 border-slate-200' : ''
@@ -1600,7 +1612,7 @@ const B2BCompanyHistory = () => {
                       })}
                       {/* Add grouped header for the ledger editing fields */}
                       {ledgerModalColumns.some(col => ['Accept Credit', 'Action', 'Action Reason', 'Narration'].includes(col)) && (
-                        <th 
+                        <th scope="col" 
                           colSpan={
                             ledgerModalColumns.filter(col =>
                               ['Accept Credit', 'Action', 'Action Reason', 'Narration'].includes(col)
@@ -1618,32 +1630,32 @@ const B2BCompanyHistory = () => {
                         if (['Accept Credit', 'Action', 'Action Reason', 'Narration'].includes(column)) {
                           return null;
                         }
-                        return <th key={`sub-${column}`} className="invisible"></th>;
+                        return <th scope="col" key={`sub-${column}`} className="invisible"></th>;
                       })}
                       {/* Add sub-headers for the grouped fields */}
-                      <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                         Apply Below
                       </th>
                       {ledgerModalColumns.includes('Accept Credit') && (
-                        <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                        <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                           Accept Credit
                         </th>
                       )}
                       {ledgerModalColumns.includes('Action') && (
-                        <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                        <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                           Action
                         </th>
                       )}
-                      <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                         Apply Below
                       </th>
                       {ledgerModalColumns.includes('Action Reason') && (
-                        <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                        <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                           Reason
                         </th>
                       )}
                       {ledgerModalColumns.includes('Narration') && (
-                        <th className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
+                        <th scope="col" className="px-1 py-1 text-left text-xs font-normal text-slate-500 border-b border-slate-200">
                           Narration
                         </th>
                       )}
@@ -1730,7 +1742,7 @@ const B2BCompanyHistory = () => {
                                             <input
                                               id={checkboxId}
                                               type="checkbox"
-                                              className="h-4 w-4 rounded border-amber-300 text-amber-500 focus:ring-amber-400"
+                                              className="h-4 w-4 rounded border-amber-300 text-slate-500 focus:ring-amber-400"
                                               checked={Boolean(
                                                 ledgerPropagationState
                                               )}
@@ -1838,7 +1850,7 @@ const B2BCompanyHistory = () => {
                                             />
                                             <label
                                               htmlFor={checkboxId}
-                                              className="text-[10px] text-slate-500 whitespace-nowrap cursor-pointer select-none"
+                                              className="text-xs text-slate-500 whitespace-nowrap cursor-pointer select-none"
                                             >
                                               Apply below
                                             </label>
@@ -1921,7 +1933,7 @@ const B2BCompanyHistory = () => {
                                               <input
                                                 id={checkboxId}
                                                 type="checkbox"
-                                                className="h-4 w-4 rounded border-amber-300 text-amber-500 focus:ring-amber-400"
+                                                className="h-4 w-4 rounded border-amber-300 text-slate-500 focus:ring-amber-400"
                                                 checked={Boolean(
                                                   actionPropagationState
                                                 )}
@@ -2072,7 +2084,7 @@ const B2BCompanyHistory = () => {
                                               />
                                               <label
                                                 htmlFor={checkboxId}
-                                                className="text-[10px] text-slate-500 whitespace-nowrap cursor-pointer select-none"
+                                                className="text-xs text-slate-500 whitespace-nowrap cursor-pointer select-none"
                                               >
                                                 Apply below
                                               </label>
@@ -2164,7 +2176,7 @@ const B2BCompanyHistory = () => {
 
       {addLedgerModal.open ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
+          <div ref={addLedgerModalDialogRef} role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
             <div>
               <h3 className="text-lg font-semibold text-slate-900">
                 Add ledger name
@@ -2200,7 +2212,7 @@ const B2BCompanyHistory = () => {
                 <button
                   type="submit"
                   disabled={addLedgerModal.submitting}
-                  className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700 disabled:opacity-60"
+                  className="ie-btn-primary"
                 >
                   {addLedgerModal.submitting ? "Adding..." : "Add ledger"}
                 </button>

@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useStatusToast } from "../hooks/useStatusToast.js";
 import { useCallback, useEffect, useState } from "react";
 import {
   FiDownload,
@@ -55,6 +56,7 @@ const SalesDataHistory = () => {
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState("");
   const [status, setStatus] = useState({ type: "", message: "" });
+  useStatusToast(status);
   const [preview, setPreview] = useState({
     open: false,
     title: "",
@@ -230,7 +232,7 @@ const SalesDataHistory = () => {
       <section className="space-y-5">
         {pageError ? <div className="ie-alert-error">{pageError}</div> : null}
         {status.message ? (
-          <div
+          <div role={status.type === "error" ? "alert" : "status"}
             className={
               status.type === "error" ? "ie-alert-error" : "ie-alert-success"
             }
@@ -250,7 +252,7 @@ const SalesDataHistory = () => {
           animate={{ y: 0, opacity: 1 }}
         >
           <p className="ie-eyebrow">Sales data history</p>
-          <h1 className="text-3xl font-bold text-slate-900">
+          <h1 className="ie-page-title">
             {company?.companyName || "Client"}
           </h1>
           <div className="flex flex-wrap gap-3 text-xs text-teal-700">
@@ -276,11 +278,11 @@ const SalesDataHistory = () => {
             <table className="min-w-full text-sm text-slate-600">
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wider text-slate-500">
-                  <th className="px-2 py-2">Imported at</th>
-                  <th className="px-2 py-2">Source file</th>
-                  <th className="px-2 py-2">Type</th>
-                  <th className="px-2 py-2">Rows</th>
-                  <th className="px-2 py-2">Actions</th>
+                  <th scope="col" className="px-2 py-2">Imported at</th>
+                  <th scope="col" className="px-2 py-2">Source file</th>
+                  <th scope="col" className="px-2 py-2">Type</th>
+                  <th scope="col" className="px-2 py-2">Rows</th>
+                  <th scope="col" className="px-2 py-2">Actions</th>
                 </tr>
               </thead>
               <tbody>

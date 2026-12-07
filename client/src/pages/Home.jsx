@@ -4,12 +4,14 @@ import {
   FiChevronRight,
   FiMapPin,
   FiPlus,
+  FiSearch,
   FiUsers,
 } from "react-icons/fi";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import LoadingScreen from "../components/ui/LoadingScreen.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useMenuKeys } from "../hooks/useMenuKeys.js";
 import { fetchCompanyMasters } from "../services/companymasterservices";
 import { companyHubPath } from "../utils/companyRoutes";
 
@@ -29,6 +31,43 @@ const Home = () => {
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const searchRef = useRef(null);
+  const listRef = useRef(null);
+  const focusSearch = useCallback(() => searchRef.current?.focus(), []);
+  useMenuKeys(listRef, { onLeaveTop: focusSearch });
+
+  const needle = query.trim().toLowerCase();
+  const visibleCompanies = needle
+    ? companies.filter((c) =>
+        [c.companyName, c.mailingName, c.gstin, c.state]
+          .filter(Boolean)
+          .some((v) => String(v).toLowerCase().includes(needle)),
+      )
+    : companies;
+
+  const openCompany = (company) =>
+    navigate(companyHubPath(company._id), { state: { company } });
+
+  // Typing anywhere on the client list goes into the search box; Alt+C adds a client.
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey) return;
+      if (event.altKey && event.key.toLowerCase() === "c") {
+        event.preventDefault();
+        navigate("/company-masters");
+        return;
+      }
+      const tag = event.target?.tagName;
+      if (event.altKey || event.key.length !== 1 || ["INPUT", "TEXTAREA", "SELECT"].includes(tag)) {
+        return;
+      }
+      if (event.key === " ") return;
+      searchRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [navigate]);
 
   useEffect(() => {
     if (!user?.softwareToken) {
@@ -99,7 +138,9 @@ const Home = () => {
             <FiPlus />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-semibold text-slate-900">Add new company master</p>
+            <p className="font-semibold text-slate-900">
+            Add new company master <kbd className="ie-kbd ml-1">Alt+C</kbd>
+          </p>
             <p className="mt-1 text-sm text-slate-500">
               GSTIN, address, and contact details for a new client
             </p>
@@ -109,9 +150,39 @@ const Home = () => {
       </section>
 
       <section>
-        <h2 className="ie-section-title">
-          Your clients ({companies.length})
-        </h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="ie-section-title !mb-0">
+            Your clients ({needle ? `${visibleCompanies.length} of ` : ""}
+            {companies.length})
+          </h2>
+          {companies.length ? (
+            <label className="relative w-full sm:w-80">
+              <span className="sr-only">Search clients</span>
+              <FiSearch
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                aria-hidden
+              />
+              <input
+                ref={searchRef}
+                type="search"
+                autoFocus
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape" && query) {
+                    e.preventDefault();
+                    setQuery("");
+                  } else if (e.key === "Enter" && visibleCompanies[0]) {
+                    e.preventDefault();
+                    openCompany(visibleCompanies[0]);
+                  }
+                }}
+                placeholder="Search by name, GSTIN or state"
+                className="ie-input !pl-9"
+              />
+            </label>
+          ) : null}
+        </div>
 
         {companies.length === 0 ? (
           <div className="ie-card border-dashed p-8 text-center">
@@ -121,21 +192,25 @@ const Home = () => {
               Add your first company master to start processing GSTR returns.
             </p>
           </div>
+        ) : visibleCompanies.length === 0 ? (
+          <div className="ie-card p-6 text-center text-sm text-slate-500">
+            No client matches &ldquo;{query}&rdquo;. Press Esc to clear the search.
+          </div>
         ) : (
           <motion.div
+            ref={listRef}
             className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
             variants={container}
             initial="hidden"
             animate="show"
           >
-            {companies.map((company) => (
+            {visibleCompanies.map((company) => (
               <motion.button
                 key={company._id}
                 type="button"
+                data-menu-item
                 variants={item}
-                onClick={() =>
-                  navigate(companyHubPath(company._id), { state: { company } })
-                }
+                onClick={() => openCompany(company)}
                 className="ie-card ie-card-hover group flex flex-col p-5 text-left"
                 whileTap={{ scale: 0.99 }}
               >

@@ -1,4 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
+import { useRef } from "react";
+import { useDialogKeys } from "../hooks/useDialogKeys";
 
 const ExcelPreviewModal = ({
   open,
@@ -6,7 +8,11 @@ const ExcelPreviewModal = ({
   columns = [],
   rows = [],
   onClose,
-}) => (
+}) => {
+  const dialogRef = useRef(null);
+  useDialogKeys(open, onClose, dialogRef);
+
+  return (
   <AnimatePresence>
     {open ? (
       <motion.div
@@ -17,6 +23,10 @@ const ExcelPreviewModal = ({
         onClick={onClose}
       >
         <motion.div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
           className="w-full max-w-5xl max-h-[80vh] overflow-hidden rounded-2xl bg-white shadow-2xl flex flex-col"
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
@@ -27,10 +37,11 @@ const ExcelPreviewModal = ({
           <header className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
             <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
             <button
+              type="button"
               onClick={onClose}
               className="text-slate-500 hover:text-slate-700 text-sm"
             >
-              Close
+              Close <kbd className="ie-kbd">Esc</kbd>
             </button>
           </header>
           <div className="overflow-auto px-6 py-4">
@@ -38,7 +49,7 @@ const ExcelPreviewModal = ({
               <thead className="sticky top-0 bg-white">
                 <tr>
                   {columns.map((col) => (
-                    <th
+                    <th scope="col"
                       key={col}
                       className="px-2 py-2 text-left font-semibold border-b border-slate-100"
                     >
@@ -75,7 +86,8 @@ const ExcelPreviewModal = ({
       </motion.div>
     ) : null}
   </AnimatePresence>
-);
+  );
+};
 
 export default ExcelPreviewModal;
 

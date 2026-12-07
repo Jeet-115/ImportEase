@@ -193,16 +193,23 @@ const buildMenuTemplate = () => {
     },
     {
       label: "View",
+      // Packaged builds: Reload stays in the menu but loses Ctrl+R, which threw away
+      // unsaved ledger edits by accident; DevTools is for development only.
       submenu: [
-        { role: "reload" },
-        { role: "toggleDevTools" },
+        app.isPackaged
+          ? {
+              label: "Reload",
+              click: () => BrowserWindow.getFocusedWindow()?.webContents.reload(),
+            }
+          : { role: "reload" },
+        app.isPackaged ? null : { role: "toggleDevTools" },
         { type: "separator" },
         { role: "resetZoom" },
         { role: "zoomIn" },
         { role: "zoomOut" },
         { type: "separator" },
         { role: "togglefullscreen" },
-      ],
+      ].filter(Boolean),
     },
     {
       label: "Window",

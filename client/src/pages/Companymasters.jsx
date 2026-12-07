@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
+import { useStatusToast } from "../hooks/useStatusToast.js";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { FiRefreshCcw, FiSave, FiTrash2 } from "react-icons/fi";
 import BackButton from "../components/BackButton";
@@ -14,6 +15,7 @@ import {
 import { useAuth } from "../context/AuthContext.jsx";
 import PlanRestrictionBanner from "../components/PlanRestrictionBanner.jsx";
 import { getPlanRestrictionMessage } from "../utils/planAccess.js";
+import { GST_STATE_NAMES, companyFieldHint } from "../utils/companyFieldHints.js";
 
 const initialFormState = {
   companyName: "",
@@ -33,12 +35,14 @@ const Companymasters = () => {
   const { user, isPlanRestricted } = useAuth();
   const location = useLocation();
   const [formData, setFormData] = useState(initialFormState);
+  const formRef = useRef(null);
   const [companies, setCompanies] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState({ type: "", message: "" });
+  useStatusToast(status);
 
   const formTitle = useMemo(
     () => (selectedId ? "Update Company Master" : "Create Company Master"),
@@ -90,6 +94,10 @@ const Companymasters = () => {
       email: company.email || "",
       tanNumber: company.tanNumber || "",
       gstin: company.gstin || "",
+    });
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ block: "start" });
+      formRef.current?.querySelector("input")?.focus();
     });
   }, [location.state?.editCompanyId, companies]);
 
@@ -150,6 +158,8 @@ const Companymasters = () => {
       tanNumber: company.tanNumber || "",
       gstin: company.gstin || "",
     });
+    formRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    formRef.current?.querySelector("input")?.focus({ preventScroll: true });
   };
 
   const handleDelete = async () => {
@@ -206,7 +216,7 @@ const Companymasters = () => {
         <PlanRestrictionBanner />
 
         {status.message ? (
-          <div
+          <div role={status.type === "error" ? "alert" : "status"}
             className={
               status.type === "success" ? "ie-alert-success" : "ie-alert-error"
             }
@@ -233,6 +243,7 @@ const Companymasters = () => {
             ) : null}
           </div>
           <form
+            ref={formRef}
             className="mt-6 grid gap-4 md:grid-cols-2"
             onSubmit={handleSubmit}
           >
@@ -249,9 +260,21 @@ const Companymasters = () => {
                   onChange={handleChange}
                   className="ie-input"
                   disabled={readOnly}
+                  list={name === "state" ? "gst-state-names" : undefined}
+                  aria-describedby={companyFieldHint(name, formData[name]) ? `${name}-hint` : undefined}
                 />
+                {companyFieldHint(name, formData[name]) ? (
+                  <span id={`${name}-hint`} className="text-xs text-amber-700">
+                    {companyFieldHint(name, formData[name])}
+                  </span>
+                ) : null}
               </label>
             ))}
+            <datalist id="gst-state-names">
+              {GST_STATE_NAMES.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
             <div className="md:col-span-2">
               <button
                 type="submit"
@@ -287,12 +310,12 @@ const Companymasters = () => {
             <table className="ie-table">
               <thead>
                 <tr className="text-slate-500">
-                  <th className="px-3 py-2">Company Name</th>
-                  <th className="px-3 py-2">Mailing Name</th>
-                  <th className="px-3 py-2">Contact</th>
-                  <th className="px-3 py-2">Location</th>
-                  <th className="px-3 py-2">GSTIN / TAN</th>
-                  <th className="px-3 py-2">Actions</th>
+                  <th scope="col" className="px-3 py-2">Company Name</th>
+                  <th scope="col" className="px-3 py-2">Mailing Name</th>
+                  <th scope="col" className="px-3 py-2">Contact</th>
+                  <th scope="col" className="px-3 py-2">Location</th>
+                  <th scope="col" className="px-3 py-2">GSTIN / TAN</th>
+                  <th scope="col" className="px-3 py-2">Actions</th>
                 </tr>
               </thead>
               <tbody>

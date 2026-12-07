@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useStatusToast } from "../hooks/useStatusToast.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCompanyFromRoute } from "../hooks/useCompanyFromRoute.js";
@@ -49,6 +50,8 @@ import {
 } from "../utils/actionJsonBuilder";
 import BackButton from "../components/BackButton";
 import LedgerNameDropdown from "../components/LedgerNameDropdown";
+import { useDialogKeys } from "../hooks/useDialogKeys";
+import { useUnsavedGuard } from "../hooks/useGlobalKeys.js";
 import useLedgerNameEditing from "../hooks/useLedgerNameEditing";
 import { useAuth } from "../context/AuthContext.jsx";
 import PlanRestrictionBanner from "../components/PlanRestrictionBanner.jsx";
@@ -298,6 +301,7 @@ const CompanyProcessor = () => {
   const [generatedRows, setGeneratedRows] = useState([]);
   const [fileMeta, setFileMeta] = useState({ name: "" });
   const [status, setStatus] = useState({ type: "", message: "" });
+  useStatusToast(status);
   const [gstStateMap, setGstStateMap] = useState({});
   const [loadingGST, setLoadingGST] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -1333,6 +1337,9 @@ const CompanyProcessor = () => {
     disallow: "border-red-500 text-red-700",
   };
   const activeConfig = tabConfigs[activeTab] || tabConfigs.processed;
+  useUnsavedGuard(
+    Object.values(tabConfigs).some((config) => config?.dirtyCount > 0),
+  );
   const activeRows = activeConfig?.rows || [];
   const activeColumns = activeConfig?.columns || [];
   const activeLedgerInputs = activeConfig?.ledgerInputs || {};
@@ -1354,7 +1361,7 @@ const CompanyProcessor = () => {
       : "bg-rose-50 text-rose-700 border-rose-200";
     return (
       <span
-        className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${badgeClasses}`}
+        className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${badgeClasses}`}
       >
         {value}
       </span>
@@ -1553,6 +1560,10 @@ const CompanyProcessor = () => {
       setPartyMasters(data || []);
     } catch (error) {
       console.error("Failed to load party masters:", error);
+      setStatus({
+        type: "error",
+        message: "Could not load party masters, so the missing-supplier list may be wrong. Reopen the page to retry.",
+      });
     } finally {
       setPartyMastersLoading(false);
     }
@@ -1631,6 +1642,13 @@ const CompanyProcessor = () => {
     );
   }, [processedRows, partyMasters, hasProcessedRows, partyMastersLoading]);
 
+  // Inline dialogs: Esc closes, focus moves in and returns.
+  const tallyModalDialogRef = useRef(null);
+  useDialogKeys(tallyModal.open, () => setTallyModal((prev) => (prev.submitting ? prev : { ...prev, open: false })), tallyModalDialogRef);
+  const addLedgerModalDialogRef = useRef(null);
+  useDialogKeys(addLedgerModal.open, () => closeAddLedgerModal(), addLedgerModalDialogRef);
+  const purchaseRegModalDialogRef = useRef(null);
+  useDialogKeys(purchaseRegModal.open, () => setPurchaseRegModal((prev) => (prev.submitting ? prev : { ...prev, open: false })), purchaseRegModalDialogRef);
   const openAddLedgerModal = () =>
     setAddLedgerModal({ open: true, value: "", submitting: false });
 
@@ -1741,13 +1759,13 @@ const CompanyProcessor = () => {
     loadGST();
   }, [company]);
 
+
   useEffect(() => {
     if (!company) {
       const timer = setTimeout(() => navigate(hubPath || "/"), 2000);
       return () => clearTimeout(timer);
     }
   }, [company, navigate]);
-
   const handleFileChange = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -2489,22 +2507,22 @@ const CompanyProcessor = () => {
   if (readOnly) {
     return (
       <motion.main
-        className="min-h-screen bg-linear-to-br from-amber-50 via-rose-50 to-white p-4 sm:p-6"
+        className="space-y-6"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
       >
         <section className="w-full px-6 space-y-6">
           <BackButton label="Back to client" fallback={hubPath} />
           <motion.header
-            className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur flex flex-col gap-2"
+            className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur flex flex-col gap-2"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
           >
             <p className="ie-eyebrow">
-              Step 2
+              GSTR-2B
             </p>
-            <h1 className="text-3xl font-bold text-slate-900">
-              Step 2: Prepare the purchase register for Tally
+            <h1 className="ie-page-title">
+              Prepare the GSTR-2B purchase register for Tally
             </h1>
             <div className="text-sm text-slate-600 space-y-1">
               <p>Client: {company.companyName}</p>
@@ -2513,7 +2531,7 @@ const CompanyProcessor = () => {
             </div>
           </motion.header>
           <PlanRestrictionBanner />
-          <div className="rounded-3xl ie-card p-6 shadow-lg backdrop-blur space-y-4">
+          <div className="rounded-2xl ie-card p-6 shadow-lg backdrop-blur space-y-4">
             <h2 className="text-xl font-semibold text-slate-900">
               Processing is locked for this account
             </h2>
@@ -2531,14 +2549,14 @@ const CompanyProcessor = () => {
                     state: { company },
                   })
                 }
-                className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700"
+                className="ie-btn-primary"
               >
                 Go to Review History
               </button>
               <button
                 type="button"
                 onClick={() => navigate("/")}
-                className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="ie-btn-ghost"
               >
                 Back to dashboard
               </button>
@@ -2551,7 +2569,7 @@ const CompanyProcessor = () => {
 
   return (
     <motion.main
-      className="min-h-screen bg-linear-to-br from-amber-50 via-rose-50 to-white p-4 sm:p-6"
+      className="space-y-6"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
@@ -2559,22 +2577,22 @@ const CompanyProcessor = () => {
         <BackButton label="Back to client" fallback={hubPath} />
 
         <motion.header
-          className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur flex flex-col gap-2"
+          className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur flex flex-col gap-2"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
           <p className="ie-eyebrow">
-            Step 2
+            GSTR-2B
           </p>
-          <h1 className="text-3xl font-bold text-slate-900">
-            Step 2: Prepare the purchase register for Tally
+          <h1 className="ie-page-title">
+            Prepare the GSTR-2B purchase register for Tally
           </h1>
           <div className="text-sm text-slate-600 space-y-1">
             <p>Client: {company.companyName}</p>
             <p>GSTIN: {company.gstin || "—"}</p>
             <p>State: {company.state}</p>
             {loadingGST ? (
-              <p className="text-xs text-amber-500 mt-1 flex items-center gap-2">
+              <p className="text-xs text-slate-500 mt-1 flex items-center gap-2">
                 <FiRefreshCw className="animate-spin" /> Loading GST state mapping...
               </p>
             ) : null}
@@ -2587,7 +2605,7 @@ const CompanyProcessor = () => {
         </motion.header>
 
         {status.message ? (
-          <div
+          <div role={status.type === "error" ? "alert" : "status"}
             className={`rounded-2xl border px-4 py-3 text-sm shadow ${
               status.type === "error"
                 ? "border-rose-200 bg-rose-50 text-rose-700"
@@ -2599,13 +2617,13 @@ const CompanyProcessor = () => {
         ) : null}
 
         <motion.section
-          className="rounded-3xl border border-dashed border-slate-200 bg-white/90 p-6 shadow-lg backdrop-blur space-y-3"
+          className="rounded-2xl border border-dashed border-slate-200 bg-white/90 p-6 shadow-lg backdrop-blur space-y-3"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
           <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-            <FiUploadCloud className="text-amber-500" />
-            Step A – Upload GSTR-2B Excel
+            <FiUploadCloud className="text-slate-500" />
+            Step 1 – Upload GSTR-2B Excel
           </h2>
           <p className="text-sm text-slate-600">
             Start by selecting the exact GSTR-2B Excel you downloaded from the
@@ -2628,7 +2646,7 @@ const CompanyProcessor = () => {
               <FiFilePlus />
               {uploading ? "Uploading..." : fileMeta.name || "Click to choose file"}
             </span>
-            <span className="text-xs text-amber-500 mt-1">
+            <span className="text-xs text-slate-500 mt-1">
               {fileMeta.name ? "Replace file" : "Max 10 MB"}
             </span>
           </label>
@@ -2636,16 +2654,16 @@ const CompanyProcessor = () => {
 
         {sheetRows.length ? (
           <motion.section
-            className="rounded-3xl ie-card p-6 shadow-lg backdrop-blur flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
+            className="rounded-2xl ie-card p-6 shadow-lg backdrop-blur flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
           >
             <div>
               <p className="ie-eyebrow">
-                Step 3
+                Step 2
               </p>
               <h3 className="text-xl font-semibold text-slate-900">
-                Step B – Check the imported B2B sheet
+                Check the imported B2B sheet
               </h3>
               <p className="text-sm text-slate-500">
                 {sheetRows.length} rows imported from {fileMeta.name}. If the
@@ -2654,7 +2672,7 @@ const CompanyProcessor = () => {
             </div>
             <button
               onClick={handleGenerate}
-              className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-5 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700"
+              className="ie-btn-primary"
             >
               <FiPlayCircle />
               Generate working sheet
@@ -2664,14 +2682,14 @@ const CompanyProcessor = () => {
 
         {generatedRows.length ? (
           <motion.section
-            className="rounded-3xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
+            className="rounded-2xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
           >
             <div className="space-y-3">
               <div>
                 <p className="ie-eyebrow">
-                  Step C – Map ledgers & actions, then download
+                  Step 3 – Process, map ledgers and download
                 </p>
                 <p className="text-sm text-slate-600 mt-1">
                   Use the tabs below (Processed, Reverse Charge, Mismatched,
@@ -2696,8 +2714,16 @@ const CompanyProcessor = () => {
 
               <div className="flex flex-wrap gap-3">
               <button
+                onClick={handleProcessSheet}
+                disabled={processing}
+                className="ie-btn-primary disabled:opacity-60"
+              >
+                <FiPlayCircle />
+                {processing ? "Processing..." : "Process Sheet"}
+              </button>
+              <button
                 onClick={handleDownloadGstr2BExcel}
-                className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-slate-800"
+                className="ie-btn-secondary"
               >
                 <FiDownload />
                 Download GSTR-2B Excel
@@ -2705,15 +2731,17 @@ const CompanyProcessor = () => {
               <button
               onClick={handleDownloadProcessedExcel}
               disabled={!downloadsUnlocked}
-              className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
+              className="ie-btn-secondary"
             >
               <FiDownload />
-              TallyProcessedExcel
+              Tally purchase register
             </button>
               <button
                 onClick={handleDownloadMismatchedExcel}
                 disabled={!downloadsUnlocked}
-                className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
+                className="ie-btn-secondary"
               >
                 <FiDownload />
                 Mismatched Excel
@@ -2721,7 +2749,8 @@ const CompanyProcessor = () => {
               <button
                 onClick={handleDownloadReverseChargeExcel}
                 disabled={!downloadsUnlocked}
-                className="inline-flex items-center gap-2 rounded-full bg-purple-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
+                className="ie-btn-secondary"
               >
                 <FiDownload />
                 Reverse Charge Excel
@@ -2729,15 +2758,18 @@ const CompanyProcessor = () => {
               <button
                 onClick={handleDownloadDisallowExcel}
                 disabled={!downloadsUnlocked}
-                className="inline-flex items-center gap-2 rounded-full bg-red-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
+                className="ie-btn-secondary"
               >
                 <FiDownload />
                 Disallow Excel
               </button>
               <button
+                data-export
                 onClick={handleDownloadCombinedExcel}
                 disabled={!downloadsUnlocked}
-                className="inline-flex items-center gap-2 rounded-full bg-indigo-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
+                className="ie-btn-primary"
               >
                 <FiDownload />
                 Combined Excel (All Sheets)
@@ -2745,18 +2777,11 @@ const CompanyProcessor = () => {
               <button
                 onClick={handleDownloadActionJson}
                 disabled={!downloadsUnlocked}
-                className="inline-flex items-center gap-2 rounded-full bg-slate-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
+                className="ie-btn-secondary"
               >
                 <FiDownload />
                 Action JSON
-              </button>
-              <button
-                onClick={handleProcessSheet}
-                disabled={processing}
-                className="ie-btn-ghost disabled:opacity-60"
-              >
-                <FiPlayCircle />
-                {processing ? "Processing..." : "Process Sheet"}
               </button>
               <button
                 onClick={openTallyModal}
@@ -2784,7 +2809,7 @@ const CompanyProcessor = () => {
               <ol className="list-decimal list-inside text-xs text-slate-600 space-y-1">
                 <li>Click “Process Sheet” once your file is uploaded.</li>
                 <li>
-                  When processing finishes, TallyProcessedExcel & Mismatched buttons will
+                  When processing finishes, the download buttons will
                   turn solid and become clickable.
                 </li>
               </ol>
@@ -2807,7 +2832,7 @@ const CompanyProcessor = () => {
         {/* Carry-Forward Panel */}
         {carryForwardPanel.open && processedDoc ? (
           <motion.section
-            className="rounded-3xl border border-blue-100 bg-white/95 p-6 shadow-lg backdrop-blur space-y-4"
+            className="rounded-2xl border border-blue-100 bg-white/95 p-6 shadow-lg backdrop-blur space-y-4"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
           >
@@ -2816,7 +2841,7 @@ const CompanyProcessor = () => {
                 <FiRefreshCw className="text-blue-500" />
                 Pending invoices from previous months
               </h2>
-              <button
+              <button aria-label="Close"
                 onClick={() => setCarryForwardPanel((prev) => ({ ...prev, open: false }))}
                 className="text-slate-400 hover:text-slate-600"
               >
@@ -2844,13 +2869,14 @@ const CompanyProcessor = () => {
                   <table className="w-full text-sm">
                     <thead className="bg-slate-50 sticky top-0">
                       <tr>
-                        <th className="px-4 py-2 text-left border-b">
+                        <th scope="col" className="px-4 py-2 text-left border-b">
                           <input
                             type="checkbox"
                             checked={
                               carryForwardPanel.pendingRows.length > 0 &&
                               carryForwardPanel.selectedRows.size === carryForwardPanel.pendingRows.length
                             }
+                            aria-label="Select all pending invoices"
                             onChange={(e) => {
                               if (e.target.checked) {
                                 setCarryForwardPanel((prev) => ({
@@ -2867,10 +2893,10 @@ const CompanyProcessor = () => {
                             className="rounded"
                           />
                         </th>
-                        <th className="px-4 py-2 text-left border-b">Invoice No</th>
-                        <th className="px-4 py-2 text-left border-b">GSTIN</th>
-                        <th className="px-4 py-2 text-left border-b">Amount</th>
-                        <th className="px-4 py-2 text-left border-b">Original Month</th>
+                        <th scope="col" className="px-4 py-2 text-left border-b">Invoice No</th>
+                        <th scope="col" className="px-4 py-2 text-left border-b">GSTIN</th>
+                        <th scope="col" className="px-4 py-2 text-left border-b">Amount</th>
+                        <th scope="col" className="px-4 py-2 text-left border-b">Original Month</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2886,6 +2912,7 @@ const CompanyProcessor = () => {
                               <input
                                 type="checkbox"
                                 checked={carryForwardPanel.selectedRows.has(idx)}
+                                aria-label={`Select invoice ${invoiceNo || idx + 1}`}
                                 onChange={() => toggleCarryForwardSelection(idx)}
                                 className="rounded"
                               />
@@ -2910,7 +2937,7 @@ const CompanyProcessor = () => {
                   <button
                     onClick={handleApplyCarryForward}
                     disabled={carryForwardPanel.applying || carryForwardPanel.selectedRows.size === 0}
-                    className="inline-flex items-center gap-2 rounded-full bg-blue-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="ie-btn-primary"
                   >
                     {carryForwardPanel.applying ? (
                       <>
@@ -2932,7 +2959,7 @@ const CompanyProcessor = () => {
 
         {(hasProcessedRows || hasReverseChargeRows || hasMismatchedRows || hasDisallowRows) ? (
           <motion.section
-            className="rounded-3xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
+            className="rounded-2xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
           >
@@ -2997,7 +3024,7 @@ const CompanyProcessor = () => {
                         type="button"
                         onClick={handleSaveMissingSuppliers}
                         disabled={readOnly}
-                        className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 text-white text-xs font-semibold shadow hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="ie-btn-primary ie-btn-sm"
                       >
                         <FiSave />
                         Save to Party Master
@@ -3005,7 +3032,7 @@ const CompanyProcessor = () => {
                       <button
                         type="button"
                         onClick={handleDownloadMissingSuppliers}
-                        className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-white text-xs font-semibold shadow hover:bg-slate-800"
+                        className="ie-btn-secondary ie-btn-sm"
                       >
                         <FiDownload />
                         Download Excel
@@ -3016,7 +3043,7 @@ const CompanyProcessor = () => {
               </div>
             ) : null}
             {/* Tabs */}
-            <div className="flex flex-wrap gap-2 border-b border-slate-200">
+            <div role="tablist" aria-label="Sheets" className="flex flex-wrap gap-2 border-b border-slate-200">
               {tabOrder.map((key) => {
                 const config = tabConfigs[key];
                 if (!config) return null;
@@ -3028,6 +3055,8 @@ const CompanyProcessor = () => {
                   <button
                     key={key}
                     type="button"
+                    role="tab"
+                    aria-selected={isActive}
                     onClick={() => setActiveTab(key)}
                     className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${
                       isActive
@@ -3049,7 +3078,7 @@ const CompanyProcessor = () => {
                 </h3>
                 <p className="text-sm text-slate-600">
                   Click the Ledger Name column to pick from saved ledgers or type to
-                  search. Filling these is optional and only affects your download.
+                  search. Optional: a row left blank keeps an empty Ledger Name in the downloaded Excel.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -3066,17 +3095,19 @@ const CompanyProcessor = () => {
                 </button>
                 <button
                   type="button"
+                  data-create
                   onClick={openAddLedgerModal}
-                  className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700"
+                  className="ie-btn-secondary"
                 >
                   <FiPlus />
                   New ledger name
                 </button>
                 <button
                   type="button"
+                  data-save
                   onClick={handleSaveLedgerNames}
                   disabled={!activeHasRows || !activeDirtyCount || activeSaving}
-                  className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="ie-btn-primary"
                 >
                   {activeSaving ? (
                     <>
@@ -3111,7 +3142,7 @@ const CompanyProcessor = () => {
                         return null;
                       }
                       return (
-                        <th
+                        <th scope="col"
                           key={column}
                           className={`px-2 py-2 text-left font-semibold border-b border-slate-200 ${
                             column === 'Ledger Name' ? 'pr-4 border-r-2 border-slate-200' : ''
@@ -3123,7 +3154,7 @@ const CompanyProcessor = () => {
                     })}
                     {/* Add grouped header for the ledger editing fields */}
                     {activeColumns.some(col => ['Accept Credit', 'Action', 'Action Reason', 'Narration'].includes(col)) && (
-                      <th 
+                      <th scope="col" 
                         colSpan={
                           activeColumns.filter(col =>
                             ['Accept Credit', 'Action', 'Action Reason', 'Narration'].includes(col)
@@ -3141,32 +3172,32 @@ const CompanyProcessor = () => {
                       if (['Accept Credit', 'Action', 'Action Reason'].includes(column)) {
                         return null;
                       }
-                      return <th key={`sub-${column}`} className="invisible"></th>;
+                      return <th scope="col" key={`sub-${column}`} className="invisible"></th>;
                     })}
                     {/* Add sub-headers for the grouped fields */}
-                    <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                    <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                       Apply Below
                     </th>
                     {activeColumns.includes('Accept Credit') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         Accept Credit
                       </th>
                     )}
                     {activeColumns.includes('Action') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         Action
                       </th>
                     )}
-                    <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                    <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                       Apply Below
                     </th>
                     {activeColumns.includes('Action Reason') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         Reason
                       </th>
                     )}
                     {activeColumns.includes('Narration') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         Narration
                       </th>
                     )}
@@ -3204,7 +3235,7 @@ const CompanyProcessor = () => {
                           return (
                             <td
                               key={cellKey}
-                              className={`px-2 py-2 align-top text-[11px] ${
+                              className={`px-2 py-2 align-top text-xs ${
                                 column === 'Ledger Name' ? 'pr-4 border-r-2 border-slate-200' : ''
                               }`}
                             >
@@ -3249,7 +3280,7 @@ const CompanyProcessor = () => {
                                           <input
                                             id={checkboxId}
                                             type="checkbox"
-                                            className="h-4 w-4 rounded border-amber-300 text-amber-500 focus:ring-amber-400"
+                                            className="h-4 w-4 rounded border-amber-300 text-slate-500 focus:ring-amber-400"
                                             checked={Boolean(propagationState)}
                                             onChange={(event) =>
                                               handleLedgerPropagationToggle({
@@ -3266,7 +3297,7 @@ const CompanyProcessor = () => {
                                           />
                                           <label
                                             htmlFor={checkboxId}
-                                            className="text-[10px] text-slate-500 whitespace-nowrap cursor-pointer select-none"
+                                            className="text-xs text-slate-500 whitespace-nowrap cursor-pointer select-none"
                                           >
                                             Apply below
                                           </label>
@@ -3294,14 +3325,14 @@ const CompanyProcessor = () => {
                                               event.target.value
                                             )
                                           }
-                                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
                                         >
                                           <option value="">Credit?</option>
                                           <option value="Yes">Yes</option>
                                           <option value="No">No</option>
                                         </select>
                                       ) : (
-                                        <div className="px-2 py-1 text-[11px]">
+                                        <div className="px-2 py-1 text-xs">
                                           {renderAcceptCreditBadge(
                                             Object.prototype.hasOwnProperty.call(
                                               acceptCreditDrafts,
@@ -3334,7 +3365,7 @@ const CompanyProcessor = () => {
                                             event.target.value
                                           )
                                         }
-                                        className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                        className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
                                       >
                                         <option value="">Action</option>
                                         {ACTION_OPTIONS.map((option) => (
@@ -3366,7 +3397,7 @@ const CompanyProcessor = () => {
                                             <input
                                               id={checkboxId}
                                               type="checkbox"
-                                              className="h-4 w-4 rounded border-amber-300 text-amber-500 focus:ring-amber-400"
+                                              className="h-4 w-4 rounded border-amber-300 text-slate-500 focus:ring-amber-400"
                                               checked={Boolean(actionState)}
                                               onChange={(event) =>
                                                 handleActionPropagationToggle({
@@ -3381,7 +3412,7 @@ const CompanyProcessor = () => {
                                             />
                                             <label
                                               htmlFor={checkboxId}
-                                              className="text-[10px] text-slate-500 whitespace-nowrap cursor-pointer select-none"
+                                              className="text-xs text-slate-500 whitespace-nowrap cursor-pointer select-none"
                                             >
                                               Apply below
                                             </label>
@@ -3424,7 +3455,7 @@ const CompanyProcessor = () => {
                                               )
                                             }
                                             placeholder="Reason..."
-                                            className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                            className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
                                           />
                                         );
                                       })()}
@@ -3452,7 +3483,7 @@ const CompanyProcessor = () => {
                                           )
                                         }
                                         placeholder="Narration..."
-                                        className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                        className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
                                       />
                                     </div>
                                   )}
@@ -3475,7 +3506,7 @@ const CompanyProcessor = () => {
 
       {tallyModal.open ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+          <div ref={tallyModalDialogRef} role="dialog" aria-modal="true" className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-lg font-semibold text-slate-900">Tally with GSTR-2A</h3>
@@ -3540,7 +3571,7 @@ const CompanyProcessor = () => {
                   tallyModal.loading ||
                   !tallyModal.selectedId
                 }
-                className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700 disabled:opacity-60"
+                className="ie-btn-primary"
               >
                 {tallyModal.submitting ? (
                   <>
@@ -3558,7 +3589,7 @@ const CompanyProcessor = () => {
 
       {addLedgerModal.open ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-[98vw] max-w-[98vw] p-6 bg-white rounded-2xl shadow-2xl space-y-4 max-h-[90vh] overflow-hidden">
+          <div ref={addLedgerModalDialogRef} role="dialog" aria-modal="true" className="w-[98vw] max-w-[98vw] p-6 bg-white rounded-2xl shadow-2xl space-y-4 max-h-[90vh] overflow-hidden">
             <div>
               <h3 className="text-2xl font-semibold text-slate-900">
                 Add ledger name
@@ -3594,7 +3625,7 @@ const CompanyProcessor = () => {
                 <button
                   type="submit"
                   disabled={addLedgerModal.submitting}
-                  className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700 disabled:opacity-60"
+                  className="ie-btn-primary"
                 >
                   {addLedgerModal.submitting ? "Adding..." : "Add ledger"}
                 </button>
@@ -3606,7 +3637,7 @@ const CompanyProcessor = () => {
 
       {purchaseRegModal.open ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+          <div ref={purchaseRegModalDialogRef} role="dialog" aria-modal="true" className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="text-lg font-semibold text-slate-900">Tally with Purchase Register</h3>
@@ -3665,7 +3696,7 @@ const CompanyProcessor = () => {
                   purchaseRegModal.submitting ||
                   !purchaseRegModal.file
                 }
-                className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700 disabled:opacity-60"
+                className="ie-btn-primary"
               >
                 {purchaseRegModal.submitting ? (
                   <>

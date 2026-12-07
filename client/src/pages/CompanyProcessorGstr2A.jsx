@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useStatusToast } from "../hooks/useStatusToast.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCompanyFromRoute } from "../hooks/useCompanyFromRoute.js";
@@ -41,6 +42,8 @@ import {
 } from "../utils/actionJsonBuilder";
 import BackButton from "../components/BackButton";
 import LedgerNameDropdown from "../components/LedgerNameDropdown";
+import { useDialogKeys } from "../hooks/useDialogKeys";
+import { useUnsavedGuard } from "../hooks/useGlobalKeys.js";
 import useLedgerNameEditing from "../hooks/useLedgerNameEditing";
 import { useAuth } from "../context/AuthContext.jsx";
 import PlanRestrictionBanner from "../components/PlanRestrictionBanner.jsx";
@@ -295,6 +298,7 @@ const CompanyProcessorGstr2A = () => {
   const [generatedRows, setGeneratedRows] = useState([]);
   const [fileMeta, setFileMeta] = useState({ name: "" });
   const [status, setStatus] = useState({ type: "", message: "" });
+  useStatusToast(status);
   const [gstStateMap, setGstStateMap] = useState({});
   const [loadingGST, setLoadingGST] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -1687,6 +1691,9 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
     disallow: "border-red-500 text-red-700",
   };
   const activeConfig = tabConfigs[activeTab] || tabConfigs.processed;
+  useUnsavedGuard(
+    Object.values(tabConfigs).some((config) => config?.dirtyCount > 0),
+  );
   const activeRows = activeConfig?.rows || [];
   const activeColumns = activeConfig?.columns || [];
   const activeLedgerInputs = activeConfig?.ledgerInputs || {};
@@ -1708,7 +1715,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
       : "bg-rose-50 text-rose-700 border-rose-200";
     return (
       <span
-        className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${badgeClasses}`}
+        className={`inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${badgeClasses}`}
       >
         {value}
       </span>
@@ -1821,6 +1828,10 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
       setPartyMasters(data || []);
     } catch (error) {
       console.error("Failed to load party masters:", error);
+      setStatus({
+        type: "error",
+        message: "Could not load party masters, so the missing-supplier list may be wrong. Reopen the page to retry.",
+      });
     } finally {
       setPartyMastersLoading(false);
     }
@@ -1899,6 +1910,9 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
     );
   }, [processedRows, partyMasters, hasProcessedRows, partyMastersLoading]);
 
+  // Inline dialogs: Esc closes, focus moves in and returns.
+  const addLedgerModalDialogRef = useRef(null);
+  useDialogKeys(addLedgerModal.open, () => closeAddLedgerModal(), addLedgerModalDialogRef);
   const openAddLedgerModal = () =>
     setAddLedgerModal({ open: true, value: "", submitting: false });
 
@@ -2009,13 +2023,13 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
     loadGST();
   }, [company]);
 
+
   useEffect(() => {
     if (!company) {
       const timer = setTimeout(() => navigate(hubPath || "/"), 2000);
       return () => clearTimeout(timer);
     }
   }, [company, navigate]);
-
   const handleFileChange = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -2651,22 +2665,22 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
   if (readOnly) {
     return (
       <motion.main
-        className="min-h-screen bg-linear-to-br from-amber-50 via-rose-50 to-white p-4 sm:p-6"
+        className="space-y-6"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
       >
         <section className="w-full px-6 space-y-6">
           <BackButton label="Back to client" fallback={hubPath} />
           <motion.header
-            className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur flex flex-col gap-2"
+            className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur flex flex-col gap-2"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
           >
             <p className="ie-eyebrow">
-              Step 2
+              GSTR-2A
             </p>
-            <h1 className="text-3xl font-bold text-slate-900">
-              Step 2: Prepare the purchase register for Tally
+            <h1 className="ie-page-title">
+              Prepare the GSTR-2A purchase register for Tally
             </h1>
             <div className="text-sm text-slate-600 space-y-1">
               <p>Client: {company.companyName}</p>
@@ -2675,7 +2689,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
             </div>
           </motion.header>
           <PlanRestrictionBanner />
-          <div className="rounded-3xl ie-card p-6 shadow-lg backdrop-blur space-y-4">
+          <div className="rounded-2xl ie-card p-6 shadow-lg backdrop-blur space-y-4">
             <h2 className="text-xl font-semibold text-slate-900">
               Processing is locked for this account
             </h2>
@@ -2693,14 +2707,14 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                     state: { company },
                   })
                 }
-                className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700"
+                className="ie-btn-primary"
               >
                 Go to Review History
               </button>
               <button
                 type="button"
                 onClick={() => navigate("/")}
-                className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="ie-btn-ghost"
               >
                 Back to dashboard
               </button>
@@ -2713,7 +2727,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
 
   return (
     <motion.main
-      className="min-h-screen bg-linear-to-br from-amber-50 via-rose-50 to-white p-4 sm:p-6"
+      className="space-y-6"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
     >
@@ -2721,22 +2735,22 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
         <BackButton label="Back to client" fallback={hubPath} />
 
         <motion.header
-          className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur flex flex-col gap-2"
+          className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur flex flex-col gap-2"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
           <p className="ie-eyebrow">
-            Step 2
+            GSTR-2A
           </p>
-          <h1 className="text-3xl font-bold text-slate-900">
-            Step 2: Prepare the purchase register for Tally
+          <h1 className="ie-page-title">
+            Prepare the GSTR-2A purchase register for Tally
           </h1>
           <div className="text-sm text-slate-600 space-y-1">
             <p>Client: {company.companyName}</p>
             <p>GSTIN: {company.gstin || "—"}</p>
             <p>State: {company.state}</p>
             {loadingGST ? (
-              <p className="text-xs text-amber-500 mt-1 flex items-center gap-2">
+              <p className="text-xs text-slate-500 mt-1 flex items-center gap-2">
                 <FiRefreshCw className="animate-spin" /> Loading GST state mapping...
               </p>
             ) : null}
@@ -2749,7 +2763,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
         </motion.header>
 
         {status.message ? (
-          <div
+          <div role={status.type === "error" ? "alert" : "status"}
             className={`rounded-2xl border px-4 py-3 text-sm shadow ${
               status.type === "error"
                 ? "border-rose-200 bg-rose-50 text-rose-700"
@@ -2761,13 +2775,13 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
         ) : null}
 
         <motion.section
-          className="rounded-3xl border border-dashed border-slate-200 bg-white/90 p-6 shadow-lg backdrop-blur space-y-3"
+          className="rounded-2xl border border-dashed border-slate-200 bg-white/90 p-6 shadow-lg backdrop-blur space-y-3"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
           <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-            <FiUploadCloud className="text-amber-500" />
-            Step A – Upload GSTR-2A CSV
+            <FiUploadCloud className="text-slate-500" />
+            Step 1 – Upload GSTR-2A CSV
           </h2>
           <p className="text-sm text-slate-600">
             Start by selecting the exact GSTR-2A CSV you downloaded from the
@@ -2789,7 +2803,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
               <FiFilePlus />
               {uploading ? "Uploading..." : fileMeta.name || "Click to choose file"}
             </span>
-            <span className="text-xs text-amber-500 mt-1">
+            <span className="text-xs text-slate-500 mt-1">
               {fileMeta.name ? "Replace file" : "Max 10 MB"}
             </span>
           </label>
@@ -2797,16 +2811,16 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
 
         {sheetRows.length ? (
           <motion.section
-            className="rounded-3xl ie-card p-6 shadow-lg backdrop-blur flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
+            className="rounded-2xl ie-card p-6 shadow-lg backdrop-blur flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
           >
             <div>
               <p className="ie-eyebrow">
-                Step 3
+                Step 2
               </p>
               <h3 className="text-xl font-semibold text-slate-900">
-                Step B – Check the imported B2B sheet
+                Check the imported B2B sheet
               </h3>
               <p className="text-sm text-slate-500">
                 {sheetRows.length} rows imported from {fileMeta.name}. If the
@@ -2815,7 +2829,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
             </div>
             <button
               onClick={handleGenerate}
-              className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-5 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700"
+              className="ie-btn-primary"
             >
               <FiPlayCircle />
               Generate working sheet
@@ -2825,14 +2839,14 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
 
         {generatedRows.length ? (
           <motion.section
-            className="rounded-3xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
+            className="rounded-2xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
           >
             <div className="space-y-3">
               <div>
                 <p className="ie-eyebrow">
-                  Step C – Map ledgers & actions, then download
+                  Step 3 – Process, map ledgers and download
                 </p>
                 <p className="text-sm text-slate-600 mt-1">
                   Use the tabs below (Processed, Reverse Charge, Mismatched,
@@ -2857,8 +2871,16 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
 
               <div className="flex flex-wrap gap-3">
               <button
+                onClick={handleProcessSheet}
+                disabled={processing}
+                className="ie-btn-primary disabled:opacity-60"
+              >
+                <FiPlayCircle />
+                {processing ? "Processing..." : "Process Sheet"}
+              </button>
+              <button
                 onClick={handleDownloadGstr2AExcel}
-                className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-slate-800"
+                className="ie-btn-secondary"
               >
                 <FiDownload />
                 Download GSTR-2A Excel
@@ -2866,15 +2888,17 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
               <button
               onClick={handleDownloadProcessedExcel}
               disabled={!downloadsUnlocked}
-              className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
+              className="ie-btn-secondary"
             >
               <FiDownload />
-              TallyProcessedExcel
+              Tally purchase register
             </button>
               <button
                 onClick={handleDownloadMismatchedExcel}
                 disabled={!downloadsUnlocked}
-                className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
+                className="ie-btn-secondary"
               >
                 <FiDownload />
                 Mismatched Excel
@@ -2882,7 +2906,8 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
               <button
                 onClick={handleDownloadReverseChargeExcel}
                 disabled={!downloadsUnlocked}
-                className="inline-flex items-center gap-2 rounded-full bg-purple-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
+                className="ie-btn-secondary"
               >
                 <FiDownload />
                 Reverse Charge Excel
@@ -2890,15 +2915,18 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
               <button
                 onClick={handleDownloadDisallowExcel}
                 disabled={!downloadsUnlocked}
-                className="inline-flex items-center gap-2 rounded-full bg-red-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
+                className="ie-btn-secondary"
               >
                 <FiDownload />
                 Disallow Excel
               </button>
               <button
+                data-export
                 onClick={handleDownloadCombinedExcel}
                 disabled={!downloadsUnlocked}
-                className="inline-flex items-center gap-2 rounded-full bg-indigo-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-indigo-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
+                className="ie-btn-primary"
               >
                 <FiDownload />
                 Combined Excel (All Sheets)
@@ -2906,18 +2934,11 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
               <button
                 onClick={handleDownloadActionJson}
                 disabled={!downloadsUnlocked}
-                className="inline-flex items-center gap-2 rounded-full bg-slate-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                title={downloadsUnlocked ? undefined : "Run Process Sheet first"}
+                className="ie-btn-secondary"
               >
                 <FiDownload />
                 Action JSON
-              </button>
-              <button
-                onClick={handleProcessSheet}
-                disabled={processing}
-                className="ie-btn-ghost disabled:opacity-60"
-              >
-                <FiPlayCircle />
-                {processing ? "Processing..." : "Process Sheet"}
               </button>
             </div>
 
@@ -2929,7 +2950,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
               <ol className="list-decimal list-inside text-xs text-slate-600 space-y-1">
                 <li>Click “Process Sheet” once your file is uploaded.</li>
                 <li>
-                  When processing finishes, TallyProcessedExcel & Mismatched buttons will
+                  When processing finishes, the download buttons will
                   turn solid and become clickable.
                 </li>
               </ol>
@@ -2951,7 +2972,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
 
         {(hasProcessedRows || hasReverseChargeRows || hasMismatchedRows || hasDisallowRows) ? (
           <motion.section
-            className="rounded-3xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
+            className="rounded-2xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
           >
@@ -3016,7 +3037,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                         type="button"
                         onClick={handleSaveMissingSuppliers}
                         disabled={readOnly}
-                        className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 text-white text-xs font-semibold shadow hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="ie-btn-primary ie-btn-sm"
                       >
                         <FiSave />
                         Save to Party Master
@@ -3024,7 +3045,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                       <button
                         type="button"
                         onClick={handleDownloadMissingSuppliers}
-                        className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-white text-xs font-semibold shadow hover:bg-slate-800"
+                        className="ie-btn-secondary ie-btn-sm"
                       >
                         <FiDownload />
                         Download Excel
@@ -3035,7 +3056,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
               </div>
             ) : null}
             {/* Tabs */}
-            <div className="flex flex-wrap gap-2 border-b border-slate-200">
+            <div role="tablist" aria-label="Sheets" className="flex flex-wrap gap-2 border-b border-slate-200">
               {tabOrder.map((key) => {
                 const config = tabConfigs[key];
                 if (!config) return null;
@@ -3047,6 +3068,8 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                   <button
                     key={key}
                     type="button"
+                    role="tab"
+                    aria-selected={isActive}
                     onClick={() => setActiveTab(key)}
                     className={`px-4 py-2 text-sm font-semibold border-b-2 transition-colors ${
                       isActive
@@ -3068,7 +3091,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                 </h3>
                 <p className="text-sm text-slate-600">
                   Click the Ledger Name column to pick from saved ledgers or type to
-                  search. Filling these is optional and only affects your download.
+                  search. Optional: a row left blank keeps an empty Ledger Name in the downloaded Excel.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -3085,17 +3108,19 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                 </button>
                 <button
                   type="button"
+                  data-create
                   onClick={openAddLedgerModal}
-                  className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700"
+                  className="ie-btn-secondary"
                 >
                   <FiPlus />
                   New ledger name
                 </button>
                 <button
                   type="button"
+                  data-save
                   onClick={handleSaveLedgerNames}
                   disabled={!activeHasRows || !activeDirtyCount || activeSaving}
-                  className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="ie-btn-primary"
                 >
                   {activeSaving ? (
                     <>
@@ -3130,7 +3155,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                         return null;
                       }
                       return (
-                        <th
+                        <th scope="col"
                           key={column}
                           className={`px-2 py-2 text-left font-semibold border-b border-slate-200 ${
                             column === 'Ledger Name' ? 'pr-4 border-r-2 border-slate-200' : ''
@@ -3142,7 +3167,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                     })}
                     {/* Add grouped header for the ledger editing fields */}
                     {activeColumns.some(col => ['Accept Credit', 'Action', 'Action Reason', 'Narration', 'ITC Availability'].includes(col)) && (
-                      <th 
+                      <th scope="col" 
                         colSpan={
                           activeColumns.filter(col =>
                             ['Accept Credit', 'Action', 'Action Reason', 'Narration', 'ITC Availability'].includes(col)
@@ -3160,37 +3185,37 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                       if (['Accept Credit', 'Action', 'Action Reason', 'ITC Availability'].includes(column)) {
                         return null;
                       }
-                      return <th key={`sub-${column}`} className="invisible"></th>;
+                      return <th scope="col" key={`sub-${column}`} className="invisible"></th>;
                     })}
                     {/* Add sub-headers for the grouped fields */}
-                    <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                    <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                       Apply Below
                     </th>
                     {activeColumns.includes('ITC Availability') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         ITC Availability
                       </th>
                     )}
                     {activeColumns.includes('Accept Credit') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         Accept Credit
                       </th>
                     )}
                     {activeColumns.includes('Action') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         Action
                       </th>
                     )}
-                    <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                    <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                       Apply Below
                     </th>
                     {activeColumns.includes('Action Reason') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         Reason
                       </th>
                     )}
                     {activeColumns.includes('Narration') && (
-                      <th className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
+                      <th scope="col" className="px-2 py-2 text-left text-xs font-medium text-slate-500 border-b border-slate-200">
                         Narration
                       </th>
                     )}
@@ -3228,7 +3253,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                           return (
                             <td
                               key={cellKey}
-                              className={`px-2 py-2 align-top text-[11px] ${
+                              className={`px-2 py-2 align-top text-xs ${
                                 column === 'Ledger Name' ? 'pr-4 border-r-2 border-slate-200' : ''
                               }`}
                             >
@@ -3255,7 +3280,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                                           event.target.value
                                         )
                                       }
-                                      className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                      className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
                                       placeholder="Supplier name"
                                     />
                                   );
@@ -3301,7 +3326,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                                           <input
                                             id={checkboxId}
                                             type="checkbox"
-                                            className="h-4 w-4 rounded border-amber-300 text-amber-500 focus:ring-amber-400"
+                                            className="h-4 w-4 rounded border-amber-300 text-slate-500 focus:ring-amber-400"
                                             checked={Boolean(propagationState)}
                                             onChange={(event) =>
                                               handleLedgerPropagationToggle({
@@ -3318,7 +3343,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                                           />
                                           <label
                                             htmlFor={checkboxId}
-                                            className="text-[10px] text-slate-500 whitespace-nowrap cursor-pointer select-none"
+                                            className="text-xs text-slate-500 whitespace-nowrap cursor-pointer select-none"
                                           >
                                             Apply below
                                           </label>
@@ -3355,7 +3380,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                                             event.target.value
                                           )
                                         }
-                                        className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                        className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
                                       >
                                         <option value="">Select</option>
                                         <option value="Yes">Yes</option>
@@ -3383,14 +3408,14 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                                               event.target.value
                                             )
                                           }
-                                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
                                         >
                                           <option value="">Credit?</option>
                                           <option value="Yes">Yes</option>
                                           <option value="No">No</option>
                                         </select>
                                       ) : (
-                                        <div className="px-2 py-1 text-[11px]">
+                                        <div className="px-2 py-1 text-xs">
                                           {renderAcceptCreditBadge(
                                             Object.prototype.hasOwnProperty.call(
                                               acceptCreditDrafts,
@@ -3423,7 +3448,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                                             event.target.value
                                           )
                                         }
-                                        className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                        className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
                                       >
                                         <option value="">Action</option>
                                         {ACTION_OPTIONS.map((option) => (
@@ -3455,7 +3480,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                                             <input
                                               id={checkboxId}
                                               type="checkbox"
-                                              className="h-4 w-4 rounded border-amber-300 text-amber-500 focus:ring-amber-400"
+                                              className="h-4 w-4 rounded border-amber-300 text-slate-500 focus:ring-amber-400"
                                               checked={Boolean(actionState)}
                                               onChange={(event) =>
                                                 handleActionPropagationToggle({
@@ -3470,7 +3495,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                                             />
                                             <label
                                               htmlFor={checkboxId}
-                                              className="text-[10px] text-slate-500 whitespace-nowrap cursor-pointer select-none"
+                                              className="text-xs text-slate-500 whitespace-nowrap cursor-pointer select-none"
                                             >
                                               Apply below
                                             </label>
@@ -3513,7 +3538,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                                               )
                                             }
                                             placeholder="Reason..."
-                                            className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                            className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
                                           />
                                         );
                                       })()}
@@ -3541,7 +3566,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                                           )
                                         }
                                         placeholder="Narration..."
-                                        className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
+                                        className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 shadow-sm transition focus:outline-none focus:ring-1 focus:ring-amber-300"
                                       />
                                     </div>
                                   )}
@@ -3570,7 +3595,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
           <button
             type="button"
             onClick={saveManualRows}
-            className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-3 py-1.5 text-white text-xs font-semibold shadow hover:bg-teal-700 disabled:opacity-60"
+            className="ie-btn-primary ie-btn-sm"
             disabled={processing}
           >
             Save Manual Rows
@@ -3580,24 +3605,24 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
           <table className="min-w-[1600px] text-xs text-slate-700 table-fixed mb-20">
             <thead className="bg-amber-50">
               <tr>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Date</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Vch No</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Supplier Name</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">GSTIN</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">State</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Supplier State</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Taxable Value</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Rate %</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">IGST</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">CGST</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">SGST/UTGST</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Cess</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Reverse Charge</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">ITC Availability</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Ledger Name</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Action</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Action Reason</th>
-                <th className="px-2 py-2 text-left font-semibold whitespace-nowrap">Narration</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Date</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Vch No</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Supplier Name</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">GSTIN</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">State</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Supplier State</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Taxable Value</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Rate %</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">IGST</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">CGST</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">SGST/UTGST</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Cess</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Reverse Charge</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">ITC Availability</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Ledger Name</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Action</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Action Reason</th>
+                <th scope="col" className="px-2 py-2 text-left font-semibold whitespace-nowrap">Narration</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-amber-50">
@@ -3822,7 +3847,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
       </section>
       {addLedgerModal.open ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-[98vw] max-w-[98vw] p-6 bg-white rounded-2xl shadow-2xl space-y-4 max-h-[90vh] overflow-hidden">
+          <div ref={addLedgerModalDialogRef} role="dialog" aria-modal="true" className="w-[98vw] max-w-[98vw] p-6 bg-white rounded-2xl shadow-2xl space-y-4 max-h-[90vh] overflow-hidden">
             <div>
               <h3 className="text-2xl font-semibold text-slate-900">
                 Add ledger name
@@ -3858,7 +3883,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                 <button
                   type="submit"
                   disabled={addLedgerModal.submitting}
-                  className="inline-flex items-center gap-2 rounded-full bg-teal-600 px-4 py-2 text-white text-sm font-semibold shadow hover:bg-teal-700 disabled:opacity-60"
+                  className="ie-btn-primary"
                 >
                   {addLedgerModal.submitting ? "Adding..." : "Add ledger"}
                 </button>

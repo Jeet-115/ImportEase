@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useStatusToast } from "../hooks/useStatusToast.js";
 import { useEffect, useState } from "react";
 import {
   FiEdit2,
@@ -45,6 +46,7 @@ const PartyMasterManager = () => {
   const [loading, setLoading] = useState(!routeCompanyId);
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState({ type: "", message: "" });
+  useStatusToast(status);
   const [uploading, setUploading] = useState(false);
   const [newParty, setNewParty] = useState({ partyName: "", gstin: "" });
   const [editingId, setEditingId] = useState(null);
@@ -347,14 +349,14 @@ const PartyMasterManager = () => {
           <BackButton label="Back to home" fallback="/" />
 
           <motion.header
-            className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
+            className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
             initial={{ y: 20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
           >
             <p className="ie-eyebrow">
               Party Masters
             </p>
-            <h1 className="text-3xl font-bold text-slate-900">
+            <h1 className="ie-page-title">
               Select a company
             </h1>
             <p className="text-base text-slate-600">
@@ -366,7 +368,7 @@ const PartyMasterManager = () => {
           <PlanRestrictionBanner />
 
           {status.message ? (
-            <div
+            <div role={status.type === "error" ? "alert" : "status"}
               className={`rounded-2xl border px-4 py-3 text-sm shadow ${
                 status.type === "error"
                   ? "border-rose-200 bg-rose-50 text-rose-700"
@@ -407,7 +409,7 @@ const PartyMasterManager = () => {
                 >
                   <div className="flex items-center gap-3 text-teal-600">
                     <FiFileText />
-                    <span className="text-sm font-semibold uppercase tracking-wide text-amber-500">
+                    <span className="text-sm font-semibold uppercase tracking-wide text-slate-500">
                       {company.companyName}
                     </span>
                   </div>
@@ -442,14 +444,14 @@ const PartyMasterManager = () => {
         />
 
         <motion.header
-          className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
+          className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
           <p className="ie-eyebrow">
             Party Masters
           </p>
-          <h1 className="text-3xl font-bold text-slate-900">
+          <h1 className="ie-page-title">
             {selectedCompany?.companyName || "Manage Parties"}
           </h1>
           <p className="text-sm text-slate-600">
@@ -461,7 +463,7 @@ const PartyMasterManager = () => {
         <PlanRestrictionBanner />
 
         {status.message ? (
-          <div
+          <div role={status.type === "error" ? "alert" : "status"}
             className={`rounded-2xl border px-4 py-3 text-sm shadow ${
               status.type === "error"
                 ? "border-rose-200 bg-rose-50 text-rose-700"
@@ -473,7 +475,7 @@ const PartyMasterManager = () => {
         ) : null}
 
         <motion.section
-          className="rounded-3xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
+          className="rounded-2xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
@@ -516,7 +518,7 @@ const PartyMasterManager = () => {
         </motion.section>
 
         <motion.section
-          className="rounded-3xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
+          className="rounded-2xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
@@ -589,7 +591,7 @@ const PartyMasterManager = () => {
         </motion.section>
 
         <motion.section
-          className="rounded-3xl ie-card p-0 shadow-lg backdrop-blur"
+          className="rounded-2xl ie-card p-0 shadow-lg backdrop-blur"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
@@ -639,16 +641,16 @@ const PartyMasterManager = () => {
               <table className="min-w-full divide-y divide-amber-50 text-sm text-slate-700">
                 <thead className="bg-amber-50/50">
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
                       #
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
                       Party Name
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold text-slate-600">
                       GSTIN/UIN
                     </th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold text-slate-600">
+                    <th scope="col" className="px-4 py-3 text-right text-xs font-semibold text-slate-600">
                       Actions
                     </th>
                   </tr>

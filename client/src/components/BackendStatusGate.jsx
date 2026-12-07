@@ -37,9 +37,10 @@ const BackendStatusGate = ({ children }) => {
   return (
     <>
       {!checking && !online && (
-        <div className="offline-banner">
-          Unable to reach the local backend on http://localhost:5000. Please
-          ensure the app backend is running, then retry.
+        <div className="offline-banner" role="alert">
+          ImportEase&apos;s local service is not responding, so data cannot be
+          loaded or saved. Close and reopen the app. If this keeps happening,
+          contact support (service address: http://localhost:5000).
         </div>
       )}
       {children}

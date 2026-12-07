@@ -9,10 +9,12 @@ import {
   FiTrendingUp,
   FiUsers,
 } from "react-icons/fi";
+import { useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import BackButton from "../components/BackButton";
 import LoadingScreen from "../components/ui/LoadingScreen.jsx";
 import { useCompanyFromRoute } from "../hooks/useCompanyFromRoute";
+import { useMenuKeys } from "../hooks/useMenuKeys.js";
 import {
   companyComparisonsPath,
   companyHistoryGstr2APath,
@@ -127,6 +129,32 @@ const featureGroups = (companyId) => [
   },
 ];
 
+// Readable names for the tag chips (the codes meant little to new users).
+const TAG_LABELS = {
+  "2b": "GSTR-2B",
+  "2a": "GSTR-2A",
+  master: "Master",
+  audit: "Audit",
+  setup: "Setup",
+  sales: "Sales",
+  cash: "Cash",
+};
+
+// Tally-style gateway letters, keyed by the last part of each task's route.
+const HOTKEYS = {
+  "process-gstr2b": "B",
+  "history-gstr2b": "H",
+  "process-gstr2a": "A",
+  "history-gstr2a": "S",
+  "process-sales-data": "P",
+  "history-sales-data": "Y",
+  "cash-heads": "C",
+  "party-masters": "R",
+  "ledger-names": "L",
+  comparisons: "M",
+  "company-masters": "E",
+};
+
 const container = {
   hidden: { opacity: 0 },
   show: { opacity: 1, transition: { staggerChildren: 0.05 } },
@@ -140,6 +168,8 @@ const item = {
 const CompanyHub = () => {
   const navigate = useNavigate();
   const { company, loading, error, hubPath } = useCompanyFromRoute();
+  const menuRef = useRef(null);
+  useMenuKeys(menuRef);
 
   if (loading) {
     return <LoadingScreen message="Loading client workspace…" />;
@@ -184,12 +214,13 @@ const CompanyHub = () => {
             <p className="text-sm text-slate-500 max-w-2xl">{company.address}</p>
           ) : null}
           <p className="ie-page-desc !max-w-2xl">
-            Choose a task below. This client is already selected — you will go
-            straight into each workflow without picking the company again.
+            Choose a task below, or press its letter key. This client is
+            already selected, so each task opens straight away.
           </p>
         </div>
       </motion.section>
 
+      <div ref={menuRef} className="space-y-8">
       {groups.map((group) => (
         <section key={group.title}>
           <h2 className="ie-section-title">{group.title}</h2>
@@ -204,6 +235,9 @@ const CompanyHub = () => {
                 <motion.button
                   key={title}
                   type="button"
+                  data-menu-item
+                  data-hotkey={HOTKEYS[to.split("/").pop()]}
+                  aria-keyshortcuts={HOTKEYS[to.split("/").pop()]}
                   variants={item}
                   onClick={() =>
                     navigate(to, {
@@ -217,7 +251,12 @@ const CompanyHub = () => {
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-teal-50 to-slate-50 text-lg text-teal-600 ring-1 ring-teal-100/80">
                       <Icon />
                     </span>
-                    <span className={tagClass[tag]}>{tag}</span>
+                    <span className="flex items-center gap-2">
+                      <span className={tagClass[tag]}>{TAG_LABELS[tag] || tag}</span>
+                      {HOTKEYS[to.split("/").pop()] ? (
+                        <kbd className="ie-kbd">{HOTKEYS[to.split("/").pop()]}</kbd>
+                      ) : null}
+                    </span>
                   </div>
                   <h3 className="text-base font-semibold text-slate-900 group-hover:text-teal-800">
                     {title}
@@ -235,6 +274,7 @@ const CompanyHub = () => {
           </motion.div>
         </section>
       ))}
+      </div>
     </div>
   );
 };

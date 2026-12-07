@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useStatusToast } from "../hooks/useStatusToast.js";
 import { useEffect, useState } from "react";
 import {
   FiEdit2,
@@ -27,6 +28,7 @@ const LedgerNameManager = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState({ type: "", message: "" });
+  useStatusToast(status);
   const [newName, setNewName] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [editingValue, setEditingValue] = useState("");
@@ -186,14 +188,14 @@ const LedgerNameManager = () => {
         <BackButton label="Back to home" fallback="/" />
 
         <motion.header
-          className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
+          className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
           <p className="ie-eyebrow">
             Ledger names
           </p>
-          <h1 className="text-3xl font-bold text-slate-900">
+          <h1 className="ie-page-title">
             Curate purchase ledgers
           </h1>
           <p className="text-sm text-slate-600">
@@ -205,7 +207,7 @@ const LedgerNameManager = () => {
         <PlanRestrictionBanner />
 
         {status.message ? (
-          <div
+          <div role={status.type === "error" ? "alert" : "status"}
             className={`rounded-2xl border px-4 py-3 text-sm shadow ${
               status.type === "error"
                 ? "border-rose-200 bg-rose-50 text-rose-700"
@@ -217,7 +219,7 @@ const LedgerNameManager = () => {
         ) : null}
 
         <motion.section
-          className="rounded-3xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
+          className="rounded-2xl ie-card p-6 shadow-lg backdrop-blur space-y-4"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >
@@ -266,7 +268,7 @@ const LedgerNameManager = () => {
         </motion.section>
 
         <motion.section
-          className="rounded-3xl ie-card p-0 shadow-lg backdrop-blur"
+          className="rounded-2xl ie-card p-0 shadow-lg backdrop-blur"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
         >

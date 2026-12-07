@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useStatusToast } from "../hooks/useStatusToast.js";
 import { useEffect, useState } from "react";
 import { FiBriefcase, FiFileText, FiDownload, FiArrowRight, FiX } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
@@ -27,6 +28,7 @@ const Comparisons = () => {
   const [loading, setLoading] = useState(!routeCompanyId);
   const [error, setError] = useState("");
   const [status, setStatus] = useState({ type: "", message: "" });
+  useStatusToast(status);
 
   // Flow A (GSTR-2B ↔ GSTR-2A)
   const [gstr2bImports, setGstr2bImports] = useState([]);
@@ -295,14 +297,14 @@ const Comparisons = () => {
         {step === "selectCompany" && (
           <>
             <motion.header
-              className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
+              className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
             >
               <p className="ie-eyebrow">
                 Step 1
               </p>
-              <h1 className="text-3xl font-bold text-slate-900">
+              <h1 className="ie-page-title">
                 Step 1: Choose the company
               </h1>
               <p className="text-base text-slate-600">
@@ -332,7 +334,7 @@ const Comparisons = () => {
                 >
                   <div className="flex items-center gap-3 text-teal-600">
                     <FiBriefcase />
-                    <span className="text-sm font-semibold uppercase tracking-wide text-amber-500">
+                    <span className="text-sm font-semibold uppercase tracking-wide text-slate-500">
                       Company Name
                     </span>
                   </div>
@@ -361,7 +363,7 @@ const Comparisons = () => {
         {step === "selectType" && (
           <>
             <motion.header
-              className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
+              className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
             >
@@ -370,14 +372,14 @@ const Comparisons = () => {
                   <p className="ie-eyebrow">
                     Step 2
                   </p>
-                  <h1 className="text-3xl font-bold text-slate-900">
+                  <h1 className="ie-page-title">
                     Step 2: Choose comparison type
                   </h1>
                   <p className="text-base text-slate-600 mt-2">
                     Selected company: <strong>{selectedCompany?.companyName}</strong>
                   </p>
                 </div>
-                <button
+                <button aria-label="Close"
                   onClick={handleBackToSelect}
                   className="text-slate-400 hover:text-slate-600 transition"
                 >
@@ -435,7 +437,7 @@ const Comparisons = () => {
         {step === "flowA" && (
           <>
             <motion.header
-              className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
+              className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
             >
@@ -444,14 +446,14 @@ const Comparisons = () => {
                   <p className="ie-eyebrow">
                     GSTR-2B ↔ GSTR-2A Comparison
                   </p>
-                  <h1 className="text-3xl font-bold text-slate-900">
+                  <h1 className="ie-page-title">
                     Select files to compare
                   </h1>
                   <p className="text-base text-slate-600 mt-2">
                     Company: <strong>{selectedCompany?.companyName}</strong>
                   </p>
                 </div>
-                <button
+                <button aria-label="Close"
                   onClick={handleBackToSelect}
                   className="text-slate-400 hover:text-slate-600 transition"
                 >
@@ -461,7 +463,7 @@ const Comparisons = () => {
             </motion.header>
 
             {status.message && (
-              <div
+              <div role={status.type === "error" ? "alert" : "status"}
                 className={`rounded-lg p-4 ${
                   status.type === "error"
                     ? "bg-red-50 text-red-800 border border-red-200"
@@ -542,7 +544,7 @@ const Comparisons = () => {
         {step === "flowB" && (
           <>
             <motion.header
-              className="rounded-3xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
+              className="rounded-2xl ie-card p-6 sm:p-8 shadow-lg backdrop-blur space-y-3"
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
             >
@@ -551,14 +553,14 @@ const Comparisons = () => {
                   <p className="ie-eyebrow">
                     GSTR-2B ↔ Purchase Register Comparison
                   </p>
-                  <h1 className="text-3xl font-bold text-slate-900">
+                  <h1 className="ie-page-title">
                     Select files to compare
                   </h1>
                   <p className="text-base text-slate-600 mt-2">
                     Company: <strong>{selectedCompany?.companyName}</strong>
                   </p>
                 </div>
-                <button
+                <button aria-label="Close"
                   onClick={handleBackToSelect}
                   className="text-slate-400 hover:text-slate-600 transition"
                 >
@@ -568,7 +570,7 @@ const Comparisons = () => {
             </motion.header>
 
             {status.message && (
-              <div
+              <div role={status.type === "error" ? "alert" : "status"}
                 className={`rounded-lg p-4 ${
                   status.type === "error"
                     ? "bg-red-50 text-red-800 border border-red-200"

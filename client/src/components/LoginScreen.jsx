@@ -118,8 +118,8 @@ const LoginScreen = () => {
         </form>
 
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <span className="ie-stat-chip text-[10px]">GST compliant flow</span>
-          <span className="ie-stat-chip ie-stat-chip--tech text-[10px]">
+          <span className="ie-stat-chip text-xs">GST compliant flow</span>
+          <span className="ie-stat-chip ie-stat-chip--tech text-xs">
             Local &amp; secure
           </span>
         </div>

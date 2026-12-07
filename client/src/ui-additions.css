@@ -1,0 +1,108 @@
+/* Keyboard-first styles: visible focus everywhere, key hints, reduced motion. */
+
+:focus-visible {
+  outline: 2px solid #0d9488;
+  outline-offset: 2px;
+  border-radius: 0.375rem;
+}
+
+.ie-input:focus-visible,
+.login-input:focus-visible {
+  outline: 2px solid #0d9488;
+  outline-offset: 0;
+}
+
+.ie-kbd {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 0.3rem;
+  border: 1px solid rgb(203 213 225);
+  border-bottom-width: 2px;
+  background: rgb(248 250 252);
+  padding: 0 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  color: rgb(71 85 105);
+}
+
+.ie-kbd--on-dark {
+  border-color: rgb(255 255 255 / 0.35);
+  background: rgb(255 255 255 / 0.12);
+  color: inherit;
+}
+
+/* Hotkey letter inside a menu label, Tally style. */
+.ie-hotkey {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* One button system: primary (main action), secondary (other actions), danger (destructive). */
+.ie-btn-secondary,
+.ie-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.625rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.ie-btn-secondary {
+  border: 1px solid rgb(153 246 228);
+  background: #fff;
+  color: var(--color-ie-primary-dark);
+}
+
+.ie-btn-secondary:hover:not(:disabled) {
+  background: rgb(240 253 250);
+  border-color: var(--color-ie-primary);
+}
+
+.ie-btn-danger {
+  border: none;
+  background: rgb(225 29 72);
+  color: #fff;
+}
+
+.ie-btn-danger:hover:not(:disabled) {
+  background: rgb(190 18 60);
+}
+
+.ie-btn-secondary:disabled,
+.ie-btn-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ie-btn-sm {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+/* Compact page heroes: more of the screen for data. */
+.ie-hero {
+  padding: 1.125rem 1.5rem;
+}
+
+/* Keep keyboard focus visible under the sticky top bar and the fixed key bar (WCAG 2.4.11). */
+html {
+  scroll-padding-top: 7rem;
+  scroll-padding-bottom: 3.5rem;
+}
