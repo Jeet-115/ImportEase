@@ -54,7 +54,7 @@ const LedgerNameDropdown = ({
     const newValue = event.target.value;
     setInputValue(newValue);
     setIsOpen(true);
-    setHighlight(0);
+    setHighlight(-1); // Enter only picks a match the user moved to with the arrows
     onChange?.(newValue);
   };
 

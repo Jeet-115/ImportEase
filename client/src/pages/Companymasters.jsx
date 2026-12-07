@@ -15,11 +15,7 @@ import {
 import { useAuth } from "../context/AuthContext.jsx";
 import PlanRestrictionBanner from "../components/PlanRestrictionBanner.jsx";
 import { getPlanRestrictionMessage } from "../utils/planAccess.js";
-import {
-  GST_STATE_NAMES,
-  companyFieldHint,
-  stateFromGstin,
-} from "../utils/companyFieldHints.js";
+import { GST_STATE_NAMES, companyFieldHint } from "../utils/companyFieldHints.js";
 
 const initialFormState = {
   companyName: "",
@@ -106,18 +102,8 @@ const Companymasters = () => {
   }, [location.state?.editCompanyId, companies]);
 
   const handleChange = (event) => {
-    const { name } = event.target;
-    const value = ["gstin", "tanNumber"].includes(name)
-      ? event.target.value.toUpperCase()
-      : event.target.value;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-      // Fill State from the GSTIN's state code, only when State is still empty.
-      ...(name === "gstin" && !prev.state && stateFromGstin(value)
-        ? { state: stateFromGstin(value) }
-        : {}),
-    }));
+    const { name, value } = event.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const resetForm = () => {

@@ -1761,12 +1761,11 @@ const CompanyProcessor = () => {
 
 
   useEffect(() => {
-    if (!company && !companyLoading) {
+    if (!company) {
       const timer = setTimeout(() => navigate(hubPath || "/"), 2000);
       return () => clearTimeout(timer);
     }
-  }, [company, companyLoading, navigate, hubPath]);
-
+  }, [company, navigate]);
   const handleFileChange = (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
