@@ -2019,12 +2019,13 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
     loadGST();
   }, [company]);
 
+
   useEffect(() => {
-    if (!company) {
+    if (!company && !companyLoading) {
       const timer = setTimeout(() => navigate(hubPath || "/"), 2000);
       return () => clearTimeout(timer);
     }
-  }, [company, navigate]);
+  }, [company, companyLoading, navigate, hubPath]);
 
   const handleFileChange = (event) => {
     const file = event.target.files?.[0];
@@ -3087,7 +3088,7 @@ const isSupplierDirtyForRow = (rowKey, rowMap, drafts) => {
                 </h3>
                 <p className="text-sm text-slate-600">
                   Click the Ledger Name column to pick from saved ledgers or type to
-                  search. Filling these is optional and only affects your download.
+                  search. Optional: a row left blank keeps an empty Ledger Name in the downloaded Excel.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
