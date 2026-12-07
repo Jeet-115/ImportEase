@@ -5,6 +5,7 @@ import { NavLink, Outlet, useLocation, useMatch } from "react-router-dom";
 import GoToPalette from "../GoToPalette.jsx";
 import ShortcutHelp from "../ShortcutHelp.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { useActionKeys } from "../../hooks/useActionKeys.js";
 import { useGlobalKeys } from "../../hooks/useGlobalKeys.js";
 import { useHotkey } from "../../hooks/useHotkey.js";
 import { fetchCompanyMasterById } from "../../services/companymasterservices";
@@ -17,6 +18,7 @@ const AppLayout = () => {
   const companyMatch = useMatch("/company/:companyId/*");
   const companyId = companyMatch?.params?.companyId;
   useGlobalKeys();
+  useActionKeys();
 
   const [palette, setPalette] = useState(null); // null | "goto" | "client"
   const [helpOpen, setHelpOpen] = useState(false);

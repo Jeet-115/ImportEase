@@ -81,6 +81,17 @@ const LedgerNameDropdown = ({
     items?.[next]?.scrollIntoView({ block: "nearest" });
   };
 
+  // Tally-style Enter: move on to the ledger cell in the next row.
+  const focusNextCell = () => {
+    const cells = [...document.querySelectorAll('[data-ledger-cell="true"]')];
+    const next = cells[cells.indexOf(inputRef.current) + 1];
+    if (next) {
+      setIsOpen(false);
+      next.focus();
+      next.select?.();
+    }
+  };
+
   // Up/Down move through matches, Enter picks the highlighted one, Esc closes.
   const handleInputKeyDown = (event) => {
     if (event.key === "Escape") {
@@ -103,10 +114,12 @@ const LedgerNameDropdown = ({
       const picked =
         filteredOptions[highlight] ??
         (filteredOptions.length === 1 ? filteredOptions[0] : null);
-      if (picked) {
-        event.preventDefault();
-        handleSelectOption(picked?.name || picked);
-      }
+      event.preventDefault();
+      if (picked) handleSelectOption(picked?.name || picked);
+      focusNextCell();
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      focusNextCell();
     }
   };
 
@@ -122,6 +135,7 @@ const LedgerNameDropdown = ({
           onKeyDown={handleInputKeyDown}
           placeholder={placeholder}
           role="combobox"
+          data-ledger-cell="true"
           aria-expanded={isOpen}
           aria-autocomplete="list"
           className="w-56 rounded-xl border border-slate-200 bg-white px-3 py-1 pr-8 text-xs focus:outline-none focus:ring-2 focus:ring-amber-200"
