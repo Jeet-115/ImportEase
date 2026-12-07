@@ -1,7 +1,8 @@
-import { motion } from "framer-motion";
+import { MotionConfig, motion } from "framer-motion";
 import { FiBook, FiHome, FiLogOut } from "react-icons/fi";
 import { NavLink, Outlet, useLocation, useMatch } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { useGlobalKeys } from "../../hooks/useGlobalKeys.js";
 import { getPlanRestrictionMessage } from "../../utils/planAccess.js";
 import logo from "/logo.png";
 
@@ -10,6 +11,18 @@ const AppLayout = () => {
   const location = useLocation();
   const companyMatch = useMatch("/company/:companyId/*");
   const companyId = companyMatch?.params?.companyId;
+  useGlobalKeys();
+
+  const isHome = location.pathname === "/";
+  const isHub = Boolean(companyId) && location.pathname === `/company/${companyId}`;
+  const keyHints = [
+    ...(isHome
+      ? [["Type", "Search clients"], ["↑ ↓", "Move"], ["Enter", "Open"]]
+      : []),
+    ...(isHub ? [["Letter", "Open task"], ["↑ ↓", "Move"], ["Enter", "Open"]] : []),
+    ...(isHome ? [] : [["Esc", "Back"]]),
+    ["Ctrl+H", "Clients"],
+  ];
 
   const planLabel = user?.isMaster
     ? "Master"
@@ -26,6 +39,7 @@ const AppLayout = () => {
       : "ie-plan-badge ie-plan-badge--active";
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="ie-app-bg flex min-h-screen flex-col">
       <header className="ie-topbar sticky top-0 z-30">
         <div className="ie-topbar-inner">
@@ -126,16 +140,29 @@ const AppLayout = () => {
 
       <motion.main
         key={location.pathname}
-        className="relative z-10 flex-1 px-4 py-6 sm:px-6 sm:py-8"
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.22, ease: [0.17, 0.67, 0.83, 0.67] }}
+        className="relative z-10 flex-1 px-4 pb-14 pt-6 sm:px-6 sm:pt-8"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.12 }}
       >
         <div className="mx-auto w-full max-w-7xl">
           <Outlet />
         </div>
       </motion.main>
+
+      <footer
+        className="fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-200 bg-white/95 px-4 py-1.5 text-xs text-slate-600"
+        aria-label="Keyboard shortcuts"
+      >
+        {keyHints.map(([key, label]) => (
+          <span key={key + label} className="inline-flex items-center gap-1.5">
+            <kbd className="ie-kbd">{key}</kbd>
+            {label}
+          </span>
+        ))}
+      </footer>
     </div>
+    </MotionConfig>
   );
 };
 
