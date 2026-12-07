@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { useStatusToast } from "../hooks/useStatusToast.js";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { FiRefreshCcw, FiSave, FiTrash2 } from "react-icons/fi";
 import BackButton from "../components/BackButton";
@@ -15,6 +15,11 @@ import {
 import { useAuth } from "../context/AuthContext.jsx";
 import PlanRestrictionBanner from "../components/PlanRestrictionBanner.jsx";
 import { getPlanRestrictionMessage } from "../utils/planAccess.js";
+import {
+  GST_STATE_NAMES,
+  companyFieldHint,
+  stateFromGstin,
+} from "../utils/companyFieldHints.js";
 
 const initialFormState = {
   companyName: "",
@@ -34,6 +39,7 @@ const Companymasters = () => {
   const { user, isPlanRestricted } = useAuth();
   const location = useLocation();
   const [formData, setFormData] = useState(initialFormState);
+  const formRef = useRef(null);
   const [companies, setCompanies] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -93,11 +99,25 @@ const Companymasters = () => {
       tanNumber: company.tanNumber || "",
       gstin: company.gstin || "",
     });
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ block: "start" });
+      formRef.current?.querySelector("input")?.focus();
+    });
   }, [location.state?.editCompanyId, companies]);
 
   const handleChange = (event) => {
-    const { name, value } = event.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    const { name } = event.target;
+    const value = ["gstin", "tanNumber"].includes(name)
+      ? event.target.value.toUpperCase()
+      : event.target.value;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+      // Fill State from the GSTIN's state code, only when State is still empty.
+      ...(name === "gstin" && !prev.state && stateFromGstin(value)
+        ? { state: stateFromGstin(value) }
+        : {}),
+    }));
   };
 
   const resetForm = () => {
@@ -152,6 +172,8 @@ const Companymasters = () => {
       tanNumber: company.tanNumber || "",
       gstin: company.gstin || "",
     });
+    formRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    formRef.current?.querySelector("input")?.focus({ preventScroll: true });
   };
 
   const handleDelete = async () => {
@@ -235,6 +257,7 @@ const Companymasters = () => {
             ) : null}
           </div>
           <form
+            ref={formRef}
             className="mt-6 grid gap-4 md:grid-cols-2"
             onSubmit={handleSubmit}
           >
@@ -251,9 +274,21 @@ const Companymasters = () => {
                   onChange={handleChange}
                   className="ie-input"
                   disabled={readOnly}
+                  list={name === "state" ? "gst-state-names" : undefined}
+                  aria-describedby={companyFieldHint(name, formData[name]) ? `${name}-hint` : undefined}
                 />
+                {companyFieldHint(name, formData[name]) ? (
+                  <span id={`${name}-hint`} className="text-xs text-amber-700">
+                    {companyFieldHint(name, formData[name])}
+                  </span>
+                ) : null}
               </label>
             ))}
+            <datalist id="gst-state-names">
+              {GST_STATE_NAMES.map((n) => (
+                <option key={n} value={n} />
+              ))}
+            </datalist>
             <div className="md:col-span-2">
               <button
                 type="submit"
