@@ -247,7 +247,7 @@ const CashReport = () => {
           <h1 className="ie-page-title">{company.companyName}</h1>
           <p className="text-sm text-slate-600">
             Save presets of cash heads, then generate a month&apos;s cash entries that add up to the amount you
-            enter, spread randomly across the month or evenly across its weeks.
+            enter, spread randomly across the month or week by week.
           </p>
         </header>
 
@@ -446,7 +446,7 @@ const CashReport = () => {
                 </label>
                 <label className="flex items-center gap-2">
                   <input type="radio" name="mode" checked={perWeek} onChange={() => setMode("weekly")} />
-                  Weekly, evenly divided (Monday to Sunday)
+                  Weekly (Monday to Sunday; full weeks equal, shorter weeks get less)
                 </label>
               </div>
             </fieldset>

@@ -56,7 +56,8 @@ const placeEntries = (count, days, heads, rng) => {
 
 /**
  * mode "random": `entries` entries over the whole month.
- * mode "weekly": `total` divided evenly across the Monday-Sunday weeks, `entries` per week.
+ * mode "weekly": `total` divided across the Monday-Sunday weeks (4 to 6 of them) in proportion to
+ * how many days of the month each has, so full weeks are equal; `entries` per week.
  * `holidays` are day numbers (1-31) that get no entries.
  */
 export const generateCashReport = ({
@@ -78,24 +79,29 @@ export const generateCashReport = ({
   const off = new Set(holidays);
   const allDays = Array.from({ length: daysInMonth(year, month) }, (_, i) => i + 1);
   const periods = (mode === "weekly" ? monthWeeks(year, month) : [allDays])
-    .map((days) => days.filter((d) => !off.has(d)))
-    .filter((days) => days.length);
+    .map((all) => ({ length: all.length, days: all.filter((d) => !off.has(d)) }))
+    .filter((p) => p.days.length);
   if (!periods.length) throw new Error("Every day of this month is marked as a holiday.");
 
-  const share = Math.floor(total / periods.length);
+  const weight = periods.reduce((sum, p) => sum + p.length, 0);
+  const shares = periods.map((p) => Math.floor((total * p.length) / weight));
+  // Rounding leftover goes to the last of the longest periods.
+  const longest = Math.max(...periods.map((p) => p.length));
+  shares[periods.findLastIndex((p) => p.length === longest)] += total - shares.reduce((a, b) => a + b, 0);
   const label = mode === "weekly" ? "week" : "month";
 
   return periods
-    .flatMap((days, i) => {
-      const periodTotal = i === periods.length - 1 ? total - share * (periods.length - 1) : share;
+    .flatMap(({ days, length }, i) => {
+      const periodTotal = shares[i];
       const capacity = days.length * heads.length; // one entry per head per day
       if (mode !== "weekly" && entries > capacity) {
         throw new Error(
           `This month has ${days.length} working day(s), which fit at most ${capacity} entries with this preset.`,
         );
       }
-      // A short week at the month's edge (say, only a Sunday) takes as many as it can hold.
-      const count = Math.min(entries, capacity);
+      // A short week at the month's edge (say, only a Sunday) takes as many as it can hold and pay for.
+      const affordable = mode === "weekly" && length < 7 ? Math.max(1, Math.floor(periodTotal / minAmount)) : entries;
+      const count = Math.min(entries, capacity, affordable);
       if (count * minAmount > periodTotal) {
         throw new Error(
           `₹${periodTotal} per ${label} is too small for ${count} entries of at least ₹${minAmount}.`,

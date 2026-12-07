@@ -42,7 +42,8 @@ for (let i = 0; i < 300; i += 1) {
     const inWeek = weekly.filter((r) => r.week === w);
     assert.equal(inWeek.length, 3);
     assert.ok(inWeek.every((r) => weeks[w - 1].includes(r.day)));
-    if (w < 5) assert.equal(sum(inWeek.map((r) => r.amount)), 8000);
+    // 40003 over 6+7+7+7+4 days; the 3 rupees of rounding go to the last full week.
+    assert.equal(sum(inWeek.map((r) => r.amount)), [7742, 9032, 9032, 9036, 5161][w - 1]);
   }
   assert.ok(noSameHeadOnADay(weekly));
 }
@@ -57,6 +58,19 @@ assert.ok(noSameHeadOnADay(crowded));
 const feb = generateCashReport({ ...base, month: 2, holidays: [], mode: "weekly", entries: 5 });
 assert.equal(feb.filter((r) => r.week === 1).length, 3);
 assert.ok(noSameHeadOnADay(feb));
+const weekSum = (rows, w) => sum(rows.filter((r) => r.week === w).map((r) => r.amount));
+assert.equal(weekSum(feb, 1), Math.floor(40000 / 28)); // one day out of 28
+assert.equal(weekSum(feb, 2), weekSum(feb, 3));
+
+// Six-week month (Aug 2026 starts on a Saturday and ends on a Monday).
+const aug = generateCashReport({ ...base, month: 8, holidays: [], mode: "weekly", entries: 2 });
+assert.equal(new Set(aug.map((r) => r.week)).size, 6);
+assert.equal(sum(aug.map((r) => r.amount)), 40000);
+
+// A one-day edge week that can't pay for every entry gets fewer instead of failing.
+const thin = generateCashReport({ ...base, month: 2, total: 5600, holidays: [], mode: "weekly", entries: 3 });
+assert.equal(thin.filter((r) => r.week === 1).length, 2);
+assert.equal(sum(thin.map((r) => r.amount)), 5600);
 
 assert.throws(() => generateCashReport({ ...base, mode: "random", entries: 500 }), /fit at most/);
 assert.throws(() => generateCashReport({ ...base, total: 1000, mode: "random", entries: 20 }), /too small/);
