@@ -10,3 +10,12 @@ const { parentPath } = await import("./useGlobalKeys.js");
   assert.equal(parentPath("/"), null);
   console.log("parentPath ok");
 }
+
+const { matchesCombo } = await import("./useHotkey.js");
+const ev = (key, mods = {}) => ({ key, ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, ...mods });
+assert.ok(matchesCombo(ev("g", { altKey: true }), "alt+g"));
+assert.ok(matchesCombo(ev("G", { altKey: true }), "alt+g"));
+assert.ok(!matchesCombo(ev("g", { altKey: true, ctrlKey: true }), "alt+g"));
+assert.ok(matchesCombo(ev("F3"), "f3"));
+assert.ok(!matchesCombo(ev("F3", { shiftKey: true }), "f3"));
+console.log("matchesCombo ok");

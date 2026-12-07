@@ -1,8 +1,13 @@
 import { MotionConfig, motion } from "framer-motion";
 import { FiBook, FiHome, FiLogOut } from "react-icons/fi";
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useMatch } from "react-router-dom";
+import GoToPalette from "../GoToPalette.jsx";
+import ShortcutHelp from "../ShortcutHelp.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { useGlobalKeys } from "../../hooks/useGlobalKeys.js";
+import { useHotkey } from "../../hooks/useHotkey.js";
+import { fetchCompanyMasterById } from "../../services/companymasterservices";
 import { getPlanRestrictionMessage } from "../../utils/planAccess.js";
 import logo from "/logo.png";
 
@@ -13,6 +18,28 @@ const AppLayout = () => {
   const companyId = companyMatch?.params?.companyId;
   useGlobalKeys();
 
+  const [palette, setPalette] = useState(null); // null | "goto" | "client"
+  const [helpOpen, setHelpOpen] = useState(false);
+  useHotkey("alt+g", () => setPalette("goto"));
+  useHotkey("f3", () => setPalette(companyId ? "client" : "goto"));
+  useHotkey("f1", () => setHelpOpen(true));
+
+  // Show which client is open in the top bar.
+  const [clientName, setClientName] = useState({ id: null, name: "" });
+  useEffect(() => {
+    if (!companyId) return undefined;
+    let cancelled = false;
+    fetchCompanyMasterById(companyId)
+      .then(({ data }) => {
+        if (!cancelled) setClientName({ id: companyId, name: data?.companyName || "" });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [companyId]);
+  const activeClient = clientName.id === companyId ? clientName.name : "";
+
   const isHome = location.pathname === "/";
   const isHub = Boolean(companyId) && location.pathname === `/company/${companyId}`;
   const keyHints = [
@@ -22,6 +49,9 @@ const AppLayout = () => {
     ...(isHub ? [["Letter", "Open task"], ["↑ ↓", "Move"], ["Enter", "Open"]] : []),
     ...(isHome ? [] : [["Esc", "Back"]]),
     ["Ctrl+H", "Clients"],
+    ["Alt+G", "Go To", () => setPalette("goto")],
+    ...(companyId ? [["F3", "Change client", () => setPalette("client")]] : []),
+    ["F1", "All shortcuts", () => setHelpOpen(true)],
   ];
 
   const planLabel = user?.isMaster
@@ -55,7 +85,7 @@ const AppLayout = () => {
               </p>
               <p className="truncate text-[10px] font-medium text-teal-300/90">
                 {companyId
-                  ? "Client workspace active"
+                  ? activeClient || "Client workspace active"
                   : "Select a client to begin"}
               </p>
             </div>
@@ -130,7 +160,7 @@ const AppLayout = () => {
                       .join(" ")
                   }
                 >
-                  Client features
+                  {activeClient ? `${activeClient} — tasks` : "Client features"}
                 </NavLink>
               ) : null}
             </div>
@@ -154,13 +184,34 @@ const AppLayout = () => {
         className="fixed inset-x-0 bottom-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-200 bg-white/95 px-4 py-1.5 text-xs text-slate-600"
         aria-label="Keyboard shortcuts"
       >
-        {keyHints.map(([key, label]) => (
-          <span key={key + label} className="inline-flex items-center gap-1.5">
-            <kbd className="ie-kbd">{key}</kbd>
-            {label}
-          </span>
-        ))}
+        {keyHints.map(([key, label, onClick]) =>
+          onClick ? (
+            <button
+              key={key + label}
+              type="button"
+              onClick={onClick}
+              className="inline-flex items-center gap-1.5 rounded px-1 hover:bg-slate-100"
+            >
+              <kbd className="ie-kbd">{key}</kbd>
+              {label}
+            </button>
+          ) : (
+            <span key={key + label} className="inline-flex items-center gap-1.5">
+              <kbd className="ie-kbd">{key}</kbd>
+              {label}
+            </span>
+          ),
+        )}
       </footer>
+
+      {palette ? (
+        <GoToPalette
+          mode={palette}
+          companyId={companyId}
+          onClose={() => setPalette(null)}
+        />
+      ) : null}
+      <ShortcutHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>
     </MotionConfig>
   );
