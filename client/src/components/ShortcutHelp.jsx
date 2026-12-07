@@ -1,5 +1,6 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useDialogKeys } from "../hooks/useDialogKeys";
+import { LETTER_KEYS_STORAGE, letterKeysEnabled } from "../hooks/useMenuKeys.js";
 
 // Every key also has a mouse equivalent; this list is for people who want the Tally way.
 const GROUPS = [
@@ -50,8 +51,14 @@ const GROUPS = [
 
 const ShortcutHelp = ({ open, onClose }) => {
   const dialogRef = useRef(null);
+  const [lettersOn, setLettersOn] = useState(letterKeysEnabled);
   useDialogKeys(open, onClose, dialogRef);
   if (!open) return null;
+
+  const toggleLetters = (event) => {
+    localStorage.setItem(LETTER_KEYS_STORAGE, event.target.checked ? "on" : "off");
+    setLettersOn(event.target.checked);
+  };
 
   return (
     <div
@@ -78,6 +85,11 @@ const ShortcutHelp = ({ open, onClose }) => {
           Everything also works with the mouse. Keys are there to make daily
           work faster, the way Tally does.
         </p>
+        <label className="mb-4 flex items-center gap-2 text-sm text-slate-700">
+          <input type="checkbox" checked={lettersOn} onChange={toggleLetters} />
+          Single-letter keys open menu items (turn off if they get in the way of
+          a screen reader or voice control)
+        </label>
         <div className="grid gap-6 sm:grid-cols-2">
           {GROUPS.map(([title, keys]) => (
             <section key={title}>

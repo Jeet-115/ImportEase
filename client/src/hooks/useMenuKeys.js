@@ -1,5 +1,9 @@
 import { useEffect } from "react";
 
+// Single-letter menu keys can be switched off (WCAG 2.1.4), from the F1 shortcut list.
+export const LETTER_KEYS_STORAGE = "ie-letter-keys";
+export const letterKeysEnabled = () => localStorage.getItem(LETTER_KEYS_STORAGE) !== "off";
+
 const isTyping = (el) =>
   el?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el?.tagName);
 
@@ -29,7 +33,7 @@ export const useMenuKeys = (containerRef, { onLeaveTop } = {}) => {
         else items[index - 1].focus();
         return;
       }
-      if (typing || event.key.length !== 1) return;
+      if (typing || event.key.length !== 1 || !letterKeysEnabled()) return;
       const hit = items.find(
         (item) => item.dataset.hotkey?.toLowerCase() === event.key.toLowerCase(),
       );

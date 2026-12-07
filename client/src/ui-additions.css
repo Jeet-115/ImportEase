@@ -100,3 +100,9 @@
 .ie-hero {
   padding: 1.125rem 1.5rem;
 }
+
+/* Keep keyboard focus visible under the sticky top bar and the fixed key bar (WCAG 2.4.11). */
+html {
+  scroll-padding-top: 7rem;
+  scroll-padding-bottom: 3.5rem;
+}
